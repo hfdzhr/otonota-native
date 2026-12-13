@@ -166,7 +166,7 @@ A two-pole palette: Slate for structure and content, Amber for the one live sign
 
 **Character:** A single-family system with weight doing all the work. No decorative typefaces; no italic styles in production. The hierarchy is established entirely through size and weight contrast — from w900 uppercase labels to w700 body text. This keeps the app legible on cheap Android displays and under fluorescent shop lighting.
 
-> [!NOTE] The existing DESIGN.md referenced Satoshi/Geist and JetBrains Mono. These fonts are not loaded in `pubspec.yaml` and are absent from the Flutter build; the app renders entirely in Roboto (Android system default). This document records the actual implementation.
+> [!NOTE] Earlier drafts of this document referenced Satoshi/Geist and JetBrains Mono. Those fonts are not bundled in this Compose build (there is no font asset in `app/src/main/res/font/`), so the app renders entirely in Roboto, the Android system face. This document records the actual implementation.
 
 ### Hierarchy
 - **Display** (w900, 32sp, lh 1.1, ls −0.5): Giant total amount in the bottom bar and success screen. Scaled down via `FittedBox` when it overflows — it never clips.
@@ -221,7 +221,7 @@ OtoNota uses a consistently rounded corner language — every container is softe
 - **20dp (lg):** Vehicle info card container.
 - **24dp (xl):** Receipt sheet card, dialog corners, bottom sheet top radius.
 
-**Form language:** All containers are rectangular with uniform radius — no pill shapes (except the status indicator), no asymmetric corners, no clipping. The `ReceiptEdgePainter` creates a zigzag torn-paper edge on the receipt preview widget as the one exception — a functional signature component that makes the printed receipt metaphor literal.
+**Form language:** All containers are rectangular with uniform radius — no pill shapes (except the status indicator), no asymmetric corners, no clipping. The `ReceiptEdge` composable (`ui/components/ReceiptEdge.kt`) creates a zigzag torn-paper edge on the receipt preview (`ReceiptSheet`) as the one exception — a functional signature component that makes the printed receipt metaphor literal.
 
 ## Components
 
@@ -289,9 +289,9 @@ OtoNota uses flat stack navigation (no bottom navigation bar). Screens are pushe
 
 The app bar uses `centerTitle: false`, white background, 0 elevation (2dp `scrolledUnderElevation`). The title area contains an amber-tinted icon badge + shop name text. This is the only place the shop name appears in the UI.
 
-### Signature Component: ReceiptEdgePainter
+### Signature Component: ReceiptEdge
 
-A `CustomPainter` that draws a 8dp zigzag torn-paper edge along the top or bottom of the thermal receipt preview widget. This is the one decorative element in the system — grounded in the product's physical metaphor (a printed receipt torn from a thermal roll). It uses the container's background color as fill, creating a negative-space serration. It appears only on the receipt preview widget; it must not be repurposed elsewhere.
+A Compose `Canvas` inside `ReceiptEdge` draws an 8dp zigzag torn-paper edge along the top or bottom of the thermal receipt preview (`ReceiptSheet`). This is the one decorative element in the system — grounded in the product's physical metaphor (a printed receipt torn from a thermal roll). It fills with the container's background color, creating a negative-space serration. It appears only on the receipt preview; it must not be repurposed elsewhere.
 
 ## Do's and Don'ts
 
@@ -314,4 +314,4 @@ A `CustomPainter` that draws a 8dp zigzag torn-paper edge along the top or botto
 - **Don't** use pure black (`#000000`); use Industrial Charcoal (`#0F172A`) instead.
 - **Don't** introduce a bottom navigation bar — the app uses a flat stack with app bar icon buttons only.
 - **Don't** show inline validation errors as red text below inputs; use a dialog or snackbar so the error is impossible to miss on a small screen.
-- **Don't** repurpose `ReceiptEdgePainter` outside the receipt preview widget — the zigzag edge is a receipt metaphor, not a general divider motif.
+- **Don't** repurpose `ReceiptEdge` outside the receipt preview — the zigzag edge is a receipt metaphor, not a general divider motif.

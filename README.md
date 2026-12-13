@@ -29,5 +29,7 @@ ticket Firestore).
 
 ## Status
 
-Scaffold awal. Alur kasir, printer, dan riwayat menyusul per ticket di
-`.scratch/otonota-native/`.
+Layar kasir dan design system-nya sudah jalan (katalog, keranjang, data
+kendaraan, preview struk) beserta unit test untuk formatter dan ViewModel.
+Printer Bluetooth, riwayat, pengaturan, dan Firestore menyusul per ticket di
+tracker repo ini.

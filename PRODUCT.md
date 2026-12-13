@@ -49,7 +49,8 @@ The only flow the user needs: tap an item → enter plate number → print. No m
 
 ## Evidence on Hand
 
-- Full Flutter source in `lib/` — all screens, services, and models.
+- Full Kotlin + Compose source in `app/src/main/java/id/otonota/nativeapp/` — every screen, component, and formatter.
+- The frozen Flutter original lives in the sibling repo `otonota/`, kept as a reference for behaviour only.
 - Confirmed domain glossary in `CONTEXT.md`.
 - `DESIGN.md` — incumbent visual design system (workshop POS aesthetic, Safety Amber accent, Industrial Charcoal).
 - ADR-0001, ADR-0002, ADR-0003 in `docs/adr/` — locked Bluetooth and Firestore architecture decisions.
