@@ -1,5 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OtoNota</string>
-    <string name="scaffold_ready">Scaffold siap. Alur kasir menyusul di ticket berikutnya.</string>
+
+    <!-- App bar -->
+    <string name="action_history">Riwayat</string>
+    <string name="action_printer_settings">Pengaturan printer</string>
+
+    <!-- Printer status pill -->
+    <string name="printer_default_name">Printer</string>
+    <string name="printer_status_selected">Printer: %1$s</string>
+    <string name="printer_status_not_selected">Printer Belum Dipilih (Ketuk di sini)</string>
+
+    <!-- Vehicle info -->
+    <string name="section_vehicle">DATA KENDARAAN</string>
+    <string name="field_plate">Nomor Polisi</string>
+    <string name="field_plate_hint">B 1234 XYZ</string>
+    <string name="field_bike">Jenis Motor</string>
+    <string name="field_bike_hint">Vario, Beat, NMAX</string>
+    <string name="field_customer">Nama Pelanggan (opsional)</string>
+    <string name="field_customer_hint">Boleh dikosongkan</string>
+
+    <!-- Service catalog and receipt -->
+    <string name="section_service">PILIH LAYANAN</string>
+    <string name="receipt_header">DAFTAR STRUK BELANJA</string>
+    <string name="receipt_unit_price">%1$s / item</string>
+    <plurals name="receipt_item_count">
+        <item quantity="other">%1$d item</item>
+    </plurals>
+    <string name="receipt_empty_title">Belum ada layanan</string>
+    <string name="receipt_empty_body">Ketuk kartu layanan di atas untuk menambahkan ke struk.</string>
+
+    <!-- Bottom bar -->
+    <string name="total_label">TOTAL</string>
+    <string name="action_print">CETAK STRUK</string>
+
+    <!-- Placeholders for tickets that are not implemented yet -->
+    <string name="message_print_not_ready">Printer belum tersambung. Cetak struk menyusul di tahap berikutnya.</string>
+    <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>
+    <string name="message_printer_settings_not_ready">Pengaturan printer menyusul di tahap berikutnya.</string>
 </resources>
