@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OtoNota Native — Peta Arsitektur & Alur Cetak</title>
+<style>
+  :root{
+    --ink:#0F172A; --ink-muted:#334155; --canvas:#F8FAFC; --surface:#FFFFFF;
+    --surface-variant:#F1F5F9; --outline:#CBD5E1; --outline-soft:#E2E8F0;
+    --amber:#D97706; --amber-light:#FEF3C7; --amber-dark:#78350F;
+    --green:#15803D; --green-light:#DCFCE7; --green-dark:#14532D;
+    --red:#DC2626; --red-light:#FEE2E2;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px -12px rgba(15,23,42,.18);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--canvas); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(248,250,252,.86); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--outline-soft);
+  }
+  .header-inner{
+    max-width:1080px; margin:0 auto; padding:12px 24px;
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  }
+  .brand{font-weight:900; letter-spacing:-.02em; font-size:15px; white-space:nowrap}
+  .brand span{color:var(--amber)}
+  nav{display:flex; gap:6px; flex-wrap:wrap}
+  nav a{
+    text-decoration:none; font-size:13px; font-weight:600; color:var(--ink-muted);
+    padding:6px 11px; border-radius:999px; border:1px solid transparent;
+    transition:.16s ease;
+  }
+  nav a:hover{background:var(--surface-variant); color:var(--ink)}
+  nav a.active{background:var(--ink); color:#fff}
+
+  /* ---------- layout ---------- */
+  main{max-width:1080px; margin:0 auto; padding:0 24px 96px}
+  section{padding:56px 0 8px; scroll-margin-top:72px}
+  h1{
+    font-size:clamp(28px,4.4vw,44px); font-weight:900; letter-spacing:-.03em;
+    line-height:1.12; margin:44px 0 14px;
+  }
+  h1 em{font-style:normal; color:var(--amber)}
+  h2{
+    font-size:clamp(21px,2.6vw,27px); font-weight:900; letter-spacing:-.02em;
+    margin:0 0 6px; line-height:1.2;
+  }
+  h3{font-size:16px; font-weight:800; margin:26px 0 8px; letter-spacing:-.01em}
+  p{margin:0 0 14px; color:var(--ink-muted)}
+  .lede{font-size:18px; color:var(--ink-muted); max-width:74ch}
+  .kicker{
+    display:inline-block; font-size:11px; font-weight:800; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--amber-dark); background:var(--amber-light);
+    padding:5px 10px; border-radius:6px; margin-bottom:12px;
+  }
+  code{
+    font-family:var(--mono); font-size:.9em; background:var(--surface-variant);
+    padding:2px 6px; border-radius:5px; border:1px solid var(--outline-soft);
+    color:var(--ink);
+  }
+  pre{
+    font-family:var(--mono); font-size:13px; line-height:1.6; color:var(--ink);
+    background:var(--surface-variant); border:1px solid var(--outline-soft);
+    border-left:3px solid var(--amber); border-radius:10px;
+    padding:16px 18px; overflow-x:auto; margin:0 0 16px;
+  }
+  pre code{background:none; border:0; padding:0; font-size:inherit}
+  .c{color:#64748B}     /* comment */
+  .k{color:#7C3AED; font-weight:600}  /* keyword */
+  .s{color:var(--green-dark)}
+  .f{color:#1D4ED8}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--surface); border:1px solid var(--outline-soft);
+    border-radius:var(--radius); padding:24px; box-shadow:var(--shadow);
+  }
+  .grid{display:grid; gap:16px}
+  .grid-2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .grid-3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+
+  /* ---------- analogy table ---------- */
+  .table-wrap{overflow-x:auto; border:1px solid var(--outline-soft); border-radius:var(--radius); background:var(--surface)}
+  table{border-collapse:collapse; width:100%; min-width:640px; font-size:14.5px}
+  th,td{padding:12px 16px; text-align:left; border-bottom:1px solid var(--outline-soft); vertical-align:top}
+  th{background:var(--surface-variant); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-muted)}
+  tr:last-child td{border-bottom:0}
+  td:first-child{font-weight:700; color:var(--ink); white-space:nowrap}
+  td.web{color:var(--green-dark); background:rgba(220,252,231,.35)}
+
+  /* ---------- layer diagram ---------- */
+  .stack{display:flex; flex-direction:column; gap:0; margin:24px 0}
+  .layer{
+    border:1px solid var(--outline); border-radius:12px; background:var(--surface);
+    padding:16px 18px; position:relative; box-shadow:var(--shadow);
+  }
+  .layer + .layer{margin-top:34px}
+  .layer + .layer::before{
+    content:"▼"; position:absolute; top:-26px; left:50%; transform:translateX(-50%);
+    color:var(--outline); font-size:13px;
+  }
+  .layer-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .layer-title{font-weight:800; font-size:15px}
+  .tag{
+    font-size:11px; font-weight:700; padding:3px 8px; border-radius:5px;
+    letter-spacing:.04em; white-space:nowrap;
+  }
+  .tag.ui{background:#E0E7FF; color:#3730A3}
+  .tag.vm{background:var(--amber-light); color:var(--amber-dark)}
+  .tag.port{background:#FCE7F3; color:#9D174D}
+  .tag.data{background:var(--green-light); color:var(--green-dark)}
+  .tag.ext{background:var(--surface-variant); color:var(--ink-muted)}
+  .layer p{margin:0; font-size:14px}
+  .layer .web-note{
+    margin-top:10px; font-size:13px; color:var(--green-dark);
+    background:rgba(220,252,231,.5); border-left:2px solid var(--green);
+    padding:8px 12px; border-radius:0 8px 8px 0;
+  }
+  .ports{
+    display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  }
+  .port{
+    border:2px dashed var(--amber); border-radius:10px; padding:12px 14px;
+    background:#FFFBEB;
+  }
+  .port b{display:block; font-family:var(--mono); font-size:13px; color:var(--amber-dark); margin-bottom:4px}
+  .port span{font-size:13px; color:var(--ink-muted)}
+  .split{display:grid; gap:12px; grid-template-columns:1fr 1fr}
+  @media (max-width:720px){ .split{grid-template-columns:1fr} }
+  .impl{
+    border:1px solid var(--outline-soft); border-radius:10px; padding:12px 14px;
+    background:var(--surface); font-size:13.5px;
+  }
+  .impl b{font-family:var(--mono); font-size:12.5px; display:block; margin-bottom:4px}
+  .impl.real{border-left:3px solid var(--green)}
+  .impl.fake{border-left:3px solid #8B5CF6; background:#FAF5FF}
+
+  /* ---------- flow steps ---------- */
+  .steps{counter-reset:step; display:flex; flex-direction:column; gap:12px; margin:20px 0}
+  .step{
+    display:grid; grid-template-columns:34px 1fr; gap:14px; align-items:start;
+    background:var(--surface); border:1px solid var(--outline-soft);
+    border-radius:12px; padding:14px 16px;
+  }
+  .step::before{
+    counter-increment:step; content:counter(step);
+    width:26px; height:26px; border-radius:50%; background:var(--ink); color:#fff;
+    font-size:13px; font-weight:800; display:grid; place-items:center; margin-top:1px;
+  }
+  .step b{display:block; font-size:14.5px; margin-bottom:2px}
+  .step p{margin:0; font-size:13.5px}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex; gap:8px; margin:22px 0 0; flex-wrap:wrap}
+  .tab{
+    font:inherit; font-size:13.5px; font-weight:700; cursor:pointer;
+    padding:9px 16px; border-radius:999px; border:1px solid var(--outline);
+    background:var(--surface); color:var(--ink-muted); transition:.16s ease;
+  }
+  .tab:hover{border-color:var(--ink-muted)}
+  .tab[aria-selected="true"]{background:var(--ink); border-color:var(--ink); color:#fff}
+  .panel{display:none; margin-top:16px}
+  .panel.show{display:block; animation:fade .22s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+  /* ---------- timeline ---------- */
+  .timeline{list-style:none; padding:0; margin:20px 0; position:relative}
+  .timeline li{
+    position:relative; padding:0 0 20px 30px; border-left:2px solid var(--outline-soft);
+    margin-left:6px;
+  }
+  .timeline li:last-child{border-left-color:transparent; padding-bottom:0}
+  .timeline li::before{
+    content:""; position:absolute; left:-7px; top:5px; width:12px; height:12px;
+    border-radius:50%; background:var(--surface); border:2px solid var(--outline);
+  }
+  .timeline li.ok::before{background:var(--green); border-color:var(--green)}
+  .timeline li.bad::before{background:var(--red); border-color:var(--red)}
+  .timeline li.warn::before{background:var(--amber); border-color:var(--amber)}
+  .timeline b{display:block; font-size:14.5px}
+  .timeline span{font-size:13.5px; color:var(--ink-muted)}
+
+  /* ---------- callouts ---------- */
+  .callout{
+    border-radius:12px; padding:16px 18px; margin:18px 0; font-size:14.5px;
+    border:1px solid; display:grid; grid-template-columns:auto 1fr; gap:12px;
+  }
+  .callout .ico{font-size:18px; line-height:1.3}
+  .callout p{margin:0}
+  .callout.warn{background:#FFFBEB; border-color:#FCD34D; color:var(--amber-dark)}
+  .callout.warn p{color:var(--amber-dark)}
+  .callout.ok{background:var(--green-light); border-color:#86EFAC; color:var(--green-dark)}
+  .callout.ok p{color:var(--green-dark)}
+  .callout.info{background:#EFF6FF; border-color:#BFDBFE; color:#1E3A8A}
+  .callout.info p{color:#1E3A8A}
+
+  /* ---------- file tree ---------- */
+  .tree{
+    font-family:var(--mono); font-size:13px; line-height:1.75; background:#0F172A;
+    color:#E2E8F0; border-radius:12px; padding:20px 22px; overflow-x:auto;
+  }
+  .tree .d{color:#93C5FD; font-weight:600}
+  .tree .cm{color:#64748B}
+  .tree .hl{color:#FCD34D}
+
+  /* ---------- summary grid ---------- */
+  .mini{background:var(--surface); border:1px solid var(--outline-soft); border-radius:12px; padding:16px}
+  .mini b{display:block; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px}
+  .mini span{font-size:14.5px}
+  footer{border-top:1px solid var(--outline-soft); margin-top:40px; padding:24px 0; font-size:13px; color:#64748B}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">OtoNota <span>Native</span></div>
+    <nav id="nav">
+      <a href="#analogi">Analogi web</a>
+      <a href="#arsitektur">Arsitektur</a>
+      <a href="#cetak">Alur cetak</a>
+      <a href="#q9">Socket per cetak</a>
+      <a href="#testing">Testing</a>
+      <a href="#folder">Struktur folder</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <h1>Peta arsitektur <em>OtoNota Native</em><br>Kotlin + Jetpack Compose</h1>
+  <p class="lede">
+    Halaman ini menjelaskan keputusan teknis yang sudah disepakati, ditulis untuk
+    orang yang datang dari dunia web. Setiap kotak Android dipasangkan dengan
+    padanan web-nya, supaya Anda tidak perlu menghafal istilah baru.
+  </p>
+
+  <div class="grid grid-3" style="margin-top:26px">
+    <div class="mini"><b>Tujuan</b><span>Parity ketat dengan aplikasi Flutter</span></div>
+    <div class="mini"><b>Target</b><span>Android 11+, sideload APK</span></div>
+    <div class="mini"><b>Data lama</b><span>Tetap terbaca via Firestore</span></div>
+    <div class="mini"><b>Printer</b><span><code>BluetoothSocket</code> langsung, ESC/POS sendiri</span></div>
+    <div class="mini"><b>Lokal</b><span>DataStore Preferences</span></div>
+    <div class="mini"><b>Struktur</b><span>Satu module, MVVM, DI manual</span></div>
+  </div>
+
+  <!-- ============ ANALOGI ============ -->
+  <section id="analogi">
+    <span class="kicker">Bagian 1</span>
+    <h2>Kamus: istilah Android ↔ istilah web</h2>
+    <p>Bacalah tabel ini sekali, dan sisa halaman akan terasa familiar.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Istilah Android / Kotlin</th><th>Fungsinya</th><th>Padanan di web</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Gradle + <code>build.gradle.kts</code></td>
+            <td>Deklarasi dependency dan cara build aplikasi</td>
+            <td class="web"><code>package.json</code> + <code>package-lock.json</code> + script build</td>
+          </tr>
+          <tr>
+            <td><code>minSdk</code> / <code>compileSdk</code></td>
+            <td>Versi Android terendah yang didukung / versi SDK saat compile</td>
+            <td class="web">browser targets di Babel / <code>browserslist</code></td>
+          </tr>
+          <tr>
+            <td>Jetpack Compose <code>@Composable</code></td>
+            <td>Menulis UI sebagai fungsi Kotlin</td>
+            <td class="web">komponen React / JSX</td>
+          </tr>
+          <tr>
+            <td><code>remember { mutableStateOf() }</code></td>
+            <td>State lokal yang memicu render ulang</td>
+            <td class="web"><code>useState</code></td>
+          </tr>
+          <tr>
+            <td><code>ViewModel</code> + <code>StateFlow</code></td>
+            <td>State layar yang bertahan saat rotasi, dibaca UI sebagai aliran</td>
+            <td class="web">store Zustand/Redux + Observable RxJS</td>
+          </tr>
+          <tr>
+            <td>Navigation Compose</td>
+            <td>Perpindahan antar layar</td>
+            <td class="web">React Router / Next.js router</td>
+          </tr>
+          <tr>
+            <td>Coroutines + <code>suspend</code></td>
+            <td>Kode async tanpa callback</td>
+            <td class="web"><code>async</code> / <code>await</code></td>
+          </tr>
+          <tr>
+            <td>DataStore Preferences</td>
+            <td>Key-value kecil, async, type-safe</td>
+            <td class="web"><code>localStorage</code> (tapi tidak memblokir UI)</td>
+          </tr>
+          <tr>
+            <td>Room (belum dipakai)</td>
+            <td>Database lokal ber-SQL</td>
+            <td class="web">IndexedDB</td>
+          </tr>
+          <tr>
+            <td>Firestore Android SDK</td>
+            <td>Baca/tulis dokumen cloud, ada cache offline bawaan</td>
+            <td class="web">Firebase JS SDK (sama persis konsepnya)</td>
+          </tr>
+          <tr>
+            <td>Manifest permission + minta saat runtime</td>
+            <td>Izin sistem (Bluetooth), ditanyakan ke pengguna</td>
+            <td class="web">prompt izin browser (lokasi, notifikasi)</td>
+          </tr>
+          <tr>
+            <td><code>BluetoothSocket</code> (RFCOMM)</td>
+            <td>Koneksi byte-level ke perangkat keras</td>
+            <td class="web">WebSocket / TCP mentah — <b>bukan</b> <code>fetch</code></td>
+          </tr>
+          <tr>
+            <td><code>interface</code> + implementasi palsu</td>
+            <td>Kontrak; bisa diganti versi palsu saat test</td>
+            <td class="web">interface TypeScript + <code>jest.mock</code></td>
+          </tr>
+          <tr>
+            <td><code>applicationId</code> + tanda tangan APK</td>
+            <td>Identitas aplikasi di HP dan sertifikatnya</td>
+            <td class="web">origin/domain + sertifikat TLS: beda sertifikat = tidak bisa "update"</td>
+          </tr>
+          <tr>
+            <td>R8 / minify</td>
+            <td>Memperkecil ukuran APK</td>
+            <td class="web">Terser / esbuild minify</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ ARSITEKTUR ============ -->
+  <section id="arsitektur">
+    <span class="kicker">Bagian 2</span>
+    <h2>Arsitektur: tiga lapis dan tiga kontrak</h2>
+    <p class="lede">
+      Aturannya satu: <b>UI tidak pernah menyentuh hardware atau cloud secara langsung.</b>
+      Semua lewat interface kecil, persis seperti komponen React yang tidak memanggil
+      <code>localStorage</code> sendiri-sendiri melainkan lewat satu service.
+    </p>
+
+    <div class="stack">
+
+      <div class="layer">
+        <div class="layer-head">
+          <span class="layer-title">UI — Compose Screens</span>
+          <span class="tag ui">lapis 1</span>
+        </div>
+        <p>
+          Home (katalog + keranjang), History, Printer, Success, Splash.
+          Tugasnya cuma: baca state dari ViewModel, gambar, kirim event ke atas.
+          Tidak ada logika Bluetooth, tidak ada query Firestore, tidak ada
+          formatting uang yang tersebar.
+        </p>
+        <div class="web-note">Seperti komponen React: props masuk, event keluar. Tidak ada <code>fetch()</code> di dalamnya.</div>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <span class="layer-title">ViewModel — state per layar</span>
+          <span class="tag vm">lapis 2</span>
+        </div>
+        <p>
+          Satu ViewModel per layar. Meng-<i>expose</i> satu <code>StateFlow&lt;UiState&gt;</code>
+          (satu objek immutable berisi semua yang layar butuhkan) dan menerima aksi
+          seperti <code>onPrintClick()</code>. Di sinilah retry 3×, validasi input, dan
+          urutan "cetak dulu → simpan ke riwayat" tinggal.
+        </p>
+        <div class="web-note">Seperti store Zustand: satu objek state + fungsi aksi. UI otomatis ikut berubah saat state berganti.</div>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <span class="layer-title">Kontrak (interface) — batas yang tidak boleh dilanggar</span>
+          <span class="tag port">lapis 3</span>
+        </div>
+        <div class="ports" style="margin-top:10px">
+          <div class="port">
+            <b>ReceiptPrinter</b>
+            <span>buka printer, tulis struk, tutup. Satu-satunya jalan ke printer.</span>
+          </div>
+          <div class="port">
+            <b>ReceiptRepository</b>
+            <span>simpan struk, alirkan riwayat per bulan, hapus struk.</span>
+          </div>
+          <div class="port">
+            <b>CatalogStore</b> &amp; <b>ShopProfileStore</b>
+            <span>katalog layanan, nama bengkel, printer terpilih.</span>
+          </div>
+        </div>
+        <div class="web-note">Seperti interface TypeScript yang memisahkan komponen dari <code>axios</code>. Test cukup mengganti implementasinya, bukan aplikasinya.</div>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <span class="layer-title">Adapter — implementasi nyata</span>
+          <span class="tag data">lapis 4</span>
+        </div>
+        <div class="split">
+          <div class="impl real">
+            <b>BluetoothSocketReceiptPrinter</b>
+            RFCOMM socket + ESC/POS bytes
+          </div>
+          <div class="impl real">
+            <b>FirestoreReceiptRepository</b>
+            koleksi <code>receipts</code>, offline cache bawaan
+          </div>
+          <div class="impl real">
+            <b>DataStoreCatalogStore</b>
+            Preferences + JSON
+          </div>
+          <div class="impl fake">
+            <b>FakeReceiptPrinter / FakeReceiptRepository</b>
+            hanya ada di test
+          </div>
+        </div>
+        <div class="web-note">
+          Kotak ungu adalah kenapa seluruh alur bisa diuji tanpa menyalakan printer.
+          Ini yang membuat pengerjaan per-ticket bisa <i>test-first</i>.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="callout info">
+      <span class="ico">ℹ︎</span>
+      <p><b>Satu Gradle module, DI manual.</b> Tidak ada Hilt, tidak ada <code>:feature-home</code>.
+      Perakitan dependency (±20 baris di <code>Application</code> dan factory ViewModel) jauh lebih
+      murah daripada menambah anotasi processing ke seluruh proyek. Multi-module baru masuk
+      hitungan kalau waktu build mulai mengganggu.</p>
+    </div>
+  </section>
+
+  <!-- ============ ALUR CETAK ============ -->
+  <section id="cetak">
+    <span class="kicker">Bagian 3</span>
+    <h2>Alur satu kali tekan "Cetak"</h2>
+    <p class="lede">Urutannya sengaja begini: <b>cetak dulu, simpan kemudian.</b> Riwayat hanya mencatat struk yang benar-benar keluar dari printer.</p>
+
+    <div class="steps">
+      <div class="step"><div>
+        <b>User menekan Cetak</b>
+        <p>ViewModel memvalidasi keranjang tidak kosong dan total sudah benar. Tidak ada kerja hardware di sini.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <b>Cek izin dan printer terpilih</b>
+        <p>Butuh <code>BLUETOOTH_CONNECT</code> (dan <code>BLUETOOTH_SCAN</code> — lihat ADR-0002) di Android 12+,
+        izin lokasi di Android 11. Alamat printer dibaca dari DataStore. Kalau belum ada printer
+        tersimpan, langsung tampilkan pilihan printer, bukan menggantung.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <b>Buka socket baru</b>
+        <p><code>createRfcommSocketToServiceRecord(SPP_UUID)</code> lalu <code>connect()</code>,
+        dijalankan di thread IO dengan batas waktu 10 detik.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <b>Tulis byte ESC/POS</b>
+        <p>Builder menyusun 32 kolom per baris: judul double-height di tengah, garis,
+        rincian item rata kanan, TOTAL tebal, 3× enter, partial cut.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <b>Tutup socket — selalu</b>
+        <p>Di blok <code>finally</code>, termasuk saat terjadi error. Tidak ada socket yang
+        tertinggal hidup. Inilah inti Q9.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <b>Sukses → simpan ke Firestore → layar sukses</b>
+        <p>Struk ditulis ke koleksi <code>receipts</code> dengan bentuk dokumen yang sama
+        seperti versi Flutter, supaya data lama dan baru terbaca dua-duanya.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <b>Gagal → jeda 700 ms → ulangi, maksimal 3×</b>
+        <p class="muted">Tiap percobaan mulai dari nol. Setelah percobaan ketiga gagal,
+        tampilkan dialog error yang menyebutkan penyebabnya (printer mati, izin ditolak,
+        atau koneksi timeout) — bukan pesan generik.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ Q9 ============ -->
+  <section id="q9">
+    <span class="kicker">Bagian 4 — keputusan Q9</span>
+    <h2>Mengapa tidak lagi menyimpan koneksi printer</h2>
+    <p class="lede">
+      Ini keputusan yang Anda minta dijelaskan lebih detail. Ada dua gaya koneksi,
+      dan keduanya sudah dicoba di aplikasi Flutter — yang lama adalah sumber bug.
+    </p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-panel="p-lama">Cara lama (Flutter)</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="p-baru">Cara baru (Compose)</button>
+    </div>
+
+    <div class="panel show" id="p-lama">
+      <div class="callout warn">
+        <span class="ico">⚠︎</span>
+        <p><b>Masalahnya:</b> plugin menyimpan socket ke printer di variabel yang hidup
+        selama aplikasi berjalan. Kalau printer dimatikan sebentar atau HP menganggur lama,
+        socket itu mati diam-diam, tapi variabelnya <b>tidak pernah jadi kosong</b>.
+        Akibatnya setiap perintah sambung berikutnya dianggap "sudah tersambung" dan gagal
+        tanpa penjelasan.</p>
+      </div>
+
+      <h3>Urutan kejadiannya</h3>
+      <ul class="timeline">
+        <li class="ok"><b>Aplikasi dibuka</b><span>Socket dibuka di splash screen, disimpan di memori proses.</span></li>
+        <li><b>Pengguna melayani 4 pelanggan</b><span>Printer idle 20 menit, lalu dimatikan sebentar untuk pindah meja.</span></li>
+        <li class="bad"><b>Socket mati diam-diam</b><span>Tidak ada yang memberi tahu aplikasi. Variabelnya tetap terisi.</span></li>
+        <li class="bad"><b>Tekan Cetak</b><span><code>connect()</code> dipanggil, plugin melihat variabel tidak kosong, langsung mengembalikan <code>false</code>.</span></li>
+        <li class="warn"><b>Bertahan sampai aplikasi ditutup paksa</b><span>Satu-satunya jalan keluar adalah mematikan proses aplikasi — itu tidak bisa dilakukan kasir.</span></li>
+      </ul>
+
+      <h3>Tambalan yang dipakai sekarang</h3>
+      <p>
+        Karena variabel itu hanya dikosongkan oleh <code>disconnect()</code>, aplikasi Flutter
+        memaksa urutannya selalu <b>disconnect → connect → tulis</b>, setiap kali, termasuk
+        pada percobaan pertama. Itu berhasil, tapi:
+      </p>
+      <ul>
+        <li>setiap cetak membayar dua perjalanan koneksi ekstra;</li>
+        <li>status "printer tersambung" di layar jadi tidak bermakna;</li>
+        <li>bug aslinya masih ada — kita cuma memutarinya;</li>
+        <li>di Android 12+ kalau izin belum diberikan, plugin bahkan tidak memanggil balik,
+            sehingga UI bisa berhenti di "Mencetak…" selamanya.</li>
+      </ul>
+
+<pre><code><span class="c">// cara lama: socket hidup terus, ditambal saat mau dipakai</span>
+<span class="k">suspend fun</span> <span class="f">reconnect</span>(mac: String) {
+    <span class="f">disconnect</span>()            <span class="c">// trik: paksa state lama jadi kosong</span>
+    <span class="f">connect</span>(mac)          <span class="c">// baru boleh buka socket baru</span>
+}
+
+<span class="k">suspend fun</span> <span class="f">print</span>() {
+    <span class="f">reconnect</span>(mac)        <span class="c">// dibayar di setiap cetak</span>
+    <span class="f">writeBytes</span>(escPos)
+}</code></pre>
+    </div>
+
+    <div class="panel" id="p-baru">
+      <div class="callout ok">
+        <span class="ico">✓</span>
+        <p><b>Prinsipnya:</b> printer tidak pernah "tersambung" di antara dua pencetakan.
+        Koneksi adalah sesuatu yang kita buka saat butuh dan tutup saat selesai — tidak ada
+        state yang bisa basi, karena tidak ada state yang disimpan.</p>
+      </div>
+
+      <h3>Urutan kejadiannya</h3>
+      <ul class="timeline">
+        <li class="ok"><b>Tekan Cetak</b><span>Socket baru dibuka dari nol.</span></li>
+        <li class="ok"><b>Connect + tulis + flush</b><span>Dibatasi 10 detik. Kalau lewat, dianggap gagal — tidak menggantung.</span></li>
+        <li class="ok"><b>Tutup socket</b><span>Di <code>finally</code>, bahkan saat exception.</span></li>
+        <li class="ok"><b>Printer dimatikan setelahnya</b><span>Tidak masalah sama sekali: tidak ada yang perlu dijaga tetap hidup.</span></li>
+        <li class="ok"><b>Tekan Cetak lagi besok</b><span>True dan bersih, tanpa tambalan apa pun.</span></li>
+      </ul>
+
+<pre><code><span class="c">// cara baru: socket adalah benda sekali pakai</span>
+<span class="k">override suspend fun</span> <span class="f">print</span>(receipt: Receipt): PrintResult =
+    <span class="f">withContext</span>(Dispatchers.IO) {
+        <span class="k">val</span> socket = device.<span class="f">createRfcommSocketToServiceRecord</span>(SPP_UUID)
+        <span class="k">try</span> {
+            <span class="f">withTimeout</span>(<span class="s">10.seconds</span>) { socket.<span class="f">connect</span>() }
+            socket.outputStream.<span class="f">apply</span> {
+                <span class="f">write</span>(EscPos.<span class="f">buildReceipt</span>(receipt))
+                <span class="f">flush</span>()
+            }
+            PrintResult.<span class="f">Success</span>
+        } <span class="k">catch</span> (e: IOException) {
+            PrintResult.<span class="f">Failed</span>(e.<span class="f">toUserMessage</span>())   <span class="c">// penyebab asli, bukan "gagal"</span>
+        } <span class="k">finally</span> {
+            runCatching { socket.<span class="f">close</span>() }             <span class="c">// selalu</span>
+        }
+    }</code></pre>
+    </div>
+
+    <h3>Perbandingan langsung</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aspek</th><th>Cara lama</th><th>Cara baru</th></tr></thead>
+        <tbody>
+          <tr><td>State socket</td><td>Hidup sepanjang aplikasi, bisa basi</td><td>Tidak ada, dibuat per cetak</td></tr>
+          <tr><td>Disconnect dulu?</td><td>Wajib (ADR-0001)</td><td>Tidak relevan</td></tr>
+          <tr><td>Batas waktu</td><td>Tidak ada di plugin; ditambal di sisi Dart</td><td>Ada sejak awal, di kode kita sendiri</td></tr>
+          <tr><td>Pesan error</td><td><code>false</code> tanpa sebab</td><td>Alasan asli: izin ditolak / printer mati / timeout</td></tr>
+          <tr><td>Biaya per cetak</td><td>2 koneksi ekstra</td><td>1 koneksi</td></tr>
+          <tr><td>Bisa dipalsukan saat test</td><td>Tidak</td><td>Ya, lewat <code>ReceiptPrinter</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="ico">⚠︎</span>
+      <p><b>Yang belum pasti:</b> ADR-0001 mencatat keluhan "tidak bisa cetak di Samsung A56,
+      padahal aplikasi lain bisa". Penyebabnya belum dikonfirmasi. Pendekatan socket langsung
+      menghapus dua tersangka terkuat (state plugin yang macet dan izin yang menggantung),
+      tetapi kalau setelah ini masih gagal, tersangka berikutnya adalah UUID SPP yang
+      dipakai printer — dan itu justru bisa kita periksa sekarang, karena kita yang menulis
+      kode koneksinya. Ini akan jadi ADR baru yang men-<i>supersede</i> ADR-0001.</p>
+    </div>
+  </section>
+
+  <!-- ============ TESTING ============ -->
+  <section id="testing">
+    <span class="kicker">Bagian 5</span>
+    <h2>Kenapa interface itu penting: testing</h2>
+    <p class="lede">Dua jenis test, dua tempat. Persis seperti <code>jest</code> vs Playwright.</p>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-top:0">Unit test — jalan di laptop, cepat</h3>
+        <p>Memakai <code>FakeReceiptPrinter</code> dan <code>FakeReceiptRepository</code>.</p>
+        <ul style="margin:0; padding-left:20px; font-size:14.5px; color:var(--ink-muted)">
+          <li>Retry berhenti setelah 3 kegagalan.</li>
+          <li>Struk yang gagal dicetak tidak masuk riwayat.</li>
+          <li>Total, kembalian, dan format rupiah benar.</li>
+          <li>Layout 32 kolom: nama panjang tidak merusak rata kanan.</li>
+          <li>Byte ESC/POS: urutan perintah sesuai snapshot.</li>
+        </ul>
+        <div class="web-note">± seperti <code>jest</code>. Tidak butuh HP, tidak butuh printer.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Manual / on-device — butuh HP &amp; printer</h3>
+        <p>Yang tidak mungkin dipalsukan:</p>
+        <ul style="margin:0; padding-left:20px; font-size:14.5px; color:var(--ink-muted)">
+          <li>Hasil cetak fisik benar-benar muncul.</li>
+          <li>Izin Bluetooth muncul dan diterima.</li>
+          <li>Printer dimatikan saat mencetak → pesan error jelas.</li>
+          <li>Data tersimpan dan tetap ada setelah aplikasi ditutup.</li>
+        </ul>
+        <div class="web-note">± seperti Playwright, tapi versi hardware: harus dijalankan manusia.</div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <span class="ico">ℹ︎</span>
+      <p>Karena saya tidak bisa mencetak, tiap ticket dirancang supaya ujungnya bisa Anda uji
+      dalam waktu kurang dari satu menit. Tidak ada "selesaikan 10 ticket dulu, baru dicoba".</p>
+    </div>
+  </section>
+
+  <!-- ============ FOLDER ============ -->
+  <section id="folder">
+    <span class="kicker">Bagian 6</span>
+    <h2>Rencana struktur folder</h2>
+    <p class="lede">
+      Folder terpisah di <code>C:\hafid\dev\otonota-native</code> — bukan di dalam repo Flutter.
+      Nama class dan komentar bahasa Inggris, teks yang dilihat pengguna bahasa Indonesia.
+    </p>
+
+<div class="tree"><span class="d">otonota-native/</span>
+├─ settings.gradle.kts          <span class="cm"># "package.json" proyek</span>
+├─ build.gradle.kts
+├─ gradle/libs.versions.toml     <span class="cm"># versi dependency terkumpul di satu tempat</span>
+├─ GLOSSARY.md                   <span class="cm"># salinan CONTEXT.md, istilah domain</span>
+├─ docs/adr/                     <span class="cm"># ADR baru; 0001 ditandai superseded</span>
+└─ app/
+   ├─ build.gradle.kts
+   └─ src/
+      ├─ main/java/id/otonota/app/
+      │  ├─ MainActivity.kt        <span class="cm"># pintu masuk aplikasi</span>
+      │  ├─ OtoNotaApplication.kt  <span class="cm"># tempat merakit dependency (DI manual)</span>
+      │  ├─ <span class="hl">ui/</span>                   <span class="cm"># layar Compose + ViewModel</span>
+      │  │  ├─ home/ history/ printer/ success/ splash/
+      │  │  └─ theme/              <span class="cm"># warna & tipografi dari DESIGN.md, dynamic color OFF</span>
+      │  ├─ <span class="hl">domain/</span>
+      │  │  ├─ model/              <span class="cm"># Receipt, CartLine, CatalogItem, ShopProfile</span>
+      │  │  └─ port/               <span class="cm"># ReceiptPrinter, ReceiptRepository, CatalogStore</span>
+      │  └─ <span class="hl">data/</span>
+      │     ├─ printer/            <span class="cm"># BluetoothSocketReceiptPrinter, EscPos builder</span>
+      │     ├─ local/              <span class="cm"># DataStoreCatalogStore</span>
+      │     └─ remote/             <span class="cm"># FirestoreReceiptRepository</span>
+      └─ test/java/id/otonota/app/
+         ├─ fakes/                 <span class="cm"># FakeReceiptPrinter, FakeReceiptRepository</span>
+         └─ ...                    <span class="cm"># unit test per perilaku</span>
+</div>
+
+    <h3>Dokumen yang ikut pindah</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Dokumen lama</th><th>Perlakuan</th></tr></thead>
+        <tbody>
+          <tr><td><code>CONTEXT.md</code></td><td>Disalin jadi <code>GLOSSARY.md</code>; istilah jadi nama class Kotlin</td></tr>
+          <tr><td><code>DESIGN.md</code></td><td>Disalin; warna/tipografi jadi <code>theme/</code>, tapi desain ulang UI masih dibahas terpisah</td></tr>
+          <tr><td><code>PRODUCT.md</code></td><td>Disalin sebagai konteks produk</td></tr>
+          <tr><td>ADR-0001</td><td><b>Superseded</b> oleh ADR baru: socket per cetak</td></tr>
+          <tr><td>ADR-0002</td><td><b>Tetap</b>; izin Bluetooth masih wajib walau tidak scan</td></tr>
+          <tr><td>ADR-0003</td><td><b>Tetap</b>; Firestore tanpa auth, dengan catatan keamanan</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Dokumen penjelas untuk sesi perencanaan rewrite Flutter → Kotlin + Jetpack Compose.
+    Halaman statis, tanpa dependency, aman dibuka langsung dari file manager.
+  </footer>
+
+</main>
+
+<script>
+  // tabs
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', 'false'); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('show'); });
+      tab.setAttribute('aria-selected', 'true');
+      var panel = document.getElementById(tab.dataset.panel);
+      if (panel) { panel.classList.add('show'); }
+    });
+  });
+
+  // scrollspy
+  var links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+
+  function sync() {
+    var pos = window.scrollY + 120;
+    var current = 0;
+    sections.forEach(function (s, i) { if (s && s.offsetTop <= pos) { current = i; } });
+    links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
+  }
+  window.addEventListener('scroll', sync, { passive: true });
+  sync();
+</script>
+</body>
+</html>

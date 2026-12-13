@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OtoNota</string>
+    <string name="scaffold_ready">Scaffold siap. Alur kasir menyusul di ticket berikutnya.</string>
+</resources>
