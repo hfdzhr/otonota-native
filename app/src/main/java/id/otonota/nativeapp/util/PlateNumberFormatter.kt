@@ -9,6 +9,9 @@ package id.otonota.nativeapp.util
 object PlateNumberFormatter {
 
     private const val MAX_LENGTH = 9
+    private val validPlate = Regex("^[A-Z]{1,2}\\s[0-9]{1,4}(\\s[A-Z]{1,3})?$")
+
+    fun isValid(value: String): Boolean = value.isEmpty() || validPlate.matches(value)
 
     fun format(raw: String): String {
         val cleaned = raw.uppercase().filter { it.isLetterOrDigit() }.take(MAX_LENGTH)

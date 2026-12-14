@@ -1,9 +1,26 @@
 package id.otonota.nativeapp.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlateNumberFormatterTest {
+
+    @Test
+    fun `optional Nomor Polisi accepts empty and complete Indonesian formats`() {
+        assertTrue(PlateNumberFormatter.isValid(""))
+        assertTrue(PlateNumberFormatter.isValid("B 1"))
+        assertTrue(PlateNumberFormatter.isValid("AB 1234 XYZ"))
+        assertTrue(PlateNumberFormatter.isValid("B 1234"))
+    }
+
+    @Test
+    fun `incomplete or malformed Nomor Polisi is rejected`() {
+        listOf("B", "B 12345", "ABC 123", "B1234", "B 12 ABCD", "b 123", " B 123").forEach {
+            assertFalse(it, PlateNumberFormatter.isValid(it))
+        }
+    }
 
     @Test
     fun `splits area code, numbers and series`() {

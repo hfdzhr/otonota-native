@@ -1,6 +1,12 @@
 package id.otonota.nativeapp.ui.cashier
 
+import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PrintFailureReason
+import id.otonota.nativeapp.domain.PrintResult
+import id.otonota.nativeapp.domain.Receipt
+import id.otonota.nativeapp.domain.ReceiptPrinter
+import id.otonota.nativeapp.domain.ReceiptRepository
 import id.otonota.nativeapp.domain.PrinterStatus
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.domain.ServiceCategory
@@ -11,6 +17,8 @@ import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -39,7 +47,95 @@ class CashierViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = CashierViewModel(catalogStore, shopProfileStore, printerStore)
+    private val receiptPrinter = FakeReceiptPrinter()
+    private val receiptRepository = FakeReceiptRepository()
+
+    private fun viewModel() = CashierViewModel(
+        catalogStore, shopProfileStore, printerStore, receiptPrinter, receiptRepository,
+    )
+
+    @Test
+    fun `empty Rincian Layanan rejects print without saving`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.print()
+
+        assertEquals(CashierEvent.Error(R.string.print_empty_cart), viewModel.events.first())
+        assertTrue(receiptPrinter.printed.isEmpty())
+        assertTrue(receiptRepository.saved.isEmpty())
+    }
+
+    @Test
+    fun `incomplete Nomor Polisi rejects print and preserves transaction`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.updatePlateNumber("B")
+
+        viewModel.print()
+
+        assertEquals(CashierEvent.Error(R.string.print_invalid_plate), viewModel.events.first())
+        assertTrue(receiptPrinter.printed.isEmpty())
+        assertTrue(receiptRepository.saved.isEmpty())
+        assertEquals(1, viewModel.uiState.value.lines.size)
+    }
+
+    @Test
+    fun `failed print never saves Struk or clears Rincian Layanan`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.updateBikeModel("Vario")
+        receiptPrinter.result = PrintResult.Failure(PrintFailureReason.TIMEOUT)
+
+        viewModel.print()
+
+        assertEquals(CashierEvent.Error(R.string.printer_timeout), viewModel.events.first())
+        assertTrue(receiptRepository.saved.isEmpty())
+        assertEquals(1, viewModel.uiState.value.lines.size)
+        assertEquals("Vario", viewModel.uiState.value.bikeModel)
+        assertEquals(1, receiptPrinter.printed.size)
+    }
+
+    @Test
+    fun `successful print saves Struk then clears transaction and opens success with Total Tagihan`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.addItem(oil)
+        viewModel.updatePlateNumber("b1234xyz")
+        viewModel.updateBikeModel(" Vario ")
+        viewModel.updateCustomerName(" Pak Budi ")
+        val before = java.time.LocalDateTime.now().minusSeconds(1)
+
+        viewModel.print()
+
+        assertEquals(CashierEvent.Printed(110_000), viewModel.events.first())
+        val receipt = receiptPrinter.printed.single()
+        assertEquals(receipt, receiptRepository.saved.single())
+        assertEquals(110_000L, receipt.totalAmount)
+        assertEquals(listOf(id.otonota.nativeapp.domain.ReceiptItem(oil.name, oil.price, 2)), receipt.items)
+        assertEquals("B 1234 XYZ", receipt.plateNumber)
+        assertEquals("Vario", receipt.vehicleModel)
+        assertEquals("Pak Budi", receipt.customerName)
+        assertTrue(receipt.id.isNotBlank())
+        assertTrue(!receipt.createdAt.isBefore(before))
+        assertTrue(viewModel.uiState.value.lines.isEmpty())
+        assertEquals("", viewModel.uiState.value.plateNumber)
+        assertEquals("", viewModel.uiState.value.bikeModel)
+        assertEquals("", viewModel.uiState.value.customerName)
+    }
+
+    @Test
+    fun `successful print without Firestore still opens success`() = runTest {
+        val viewModel = CashierViewModel(catalogStore, shopProfileStore, printerStore, receiptPrinter)
+        viewModel.addItem(wash)
+
+        viewModel.print()
+
+        assertEquals(CashierEvent.Printed(15_000), viewModel.events.first())
+        assertTrue(viewModel.uiState.value.lines.isEmpty())
+        assertEquals(null, receiptPrinter.printed.single().customerName)
+        assertEquals(null, receiptPrinter.printed.single().plateNumber)
+        assertEquals(null, receiptPrinter.printed.single().vehicleModel)
+    }
 
     @Test
     fun `catalog is loaded from the catalog store and updates with it`() {
@@ -132,6 +228,22 @@ class CashierViewModelTest {
 
         assertEquals(null, viewModel.uiState.value.printerName)
         assertEquals(PrinterStatus.NOT_SELECTED, viewModel.uiState.value.printerStatus)
+    }
+
+    private class FakeReceiptPrinter : ReceiptPrinter {
+        val printed = mutableListOf<Receipt>()
+        var result: PrintResult = PrintResult.Success
+        override suspend fun print(receipt: Receipt): PrintResult {
+            printed += receipt
+            return result
+        }
+    }
+
+    private class FakeReceiptRepository : ReceiptRepository {
+        val saved = mutableListOf<Receipt>()
+        override suspend fun save(receipt: Receipt) {
+            saved += receipt
+        }
     }
 
     private class FakeCatalogStore(initial: List<CatalogItem>) : CatalogStore {

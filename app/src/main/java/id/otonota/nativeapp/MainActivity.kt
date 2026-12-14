@@ -41,6 +41,11 @@ class MainActivity : ComponentActivity() {
                                     launchSingleTop = true
                                 }
                             },
+                            onPrinted = { total ->
+                                navController.navigate("success?total=$total") {
+                                    launchSingleTop = true
+                                }
+                            },
                         )
                     }
                     composable("printer_settings") {
@@ -71,7 +76,6 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-                // Ticket #9 navigates to success?total=... only after printing succeeds.
             }
         }
     }

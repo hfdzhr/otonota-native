@@ -34,6 +34,8 @@
     <!-- Bottom bar -->
     <string name="total_label">TOTAL</string>
     <string name="action_print">CETAK STRUK</string>
+    <string name="print_empty_cart">Tambahkan layanan sebelum mencetak struk.</string>
+    <string name="print_invalid_plate">Nomor Polisi tidak valid. Contoh: B 1234 XYZ.</string>
 
     <!-- Success and change calculator -->
     <string name="success_printed">STRUK TERCETAK</string>
@@ -46,7 +48,6 @@
     <string name="success_new_transaction">TRANSAKSI BARU</string>
 
     <!-- Placeholders for tickets that are not implemented yet -->
-    <string name="message_print_not_ready">Printer belum tersambung. Cetak struk menyusul di tahap berikutnya.</string>
     <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>
 
     <!-- Printer settings -->

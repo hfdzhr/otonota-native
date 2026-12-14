@@ -50,13 +50,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.permission.BluetoothPermissionPolicy
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
-import id.otonota.nativeapp.printer.AndroidPairedPrinterSource
-import id.otonota.nativeapp.store.DataStorePrinterStore
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
@@ -79,10 +78,9 @@ import id.otonota.nativeapp.ui.theme.SurfaceVariant
 fun PrinterSettingsRoute(
     onBack: () -> Unit,
     viewModel: PrinterSettingsViewModel = viewModel(
-        factory = PrinterSettingsViewModel.factory(
-            DataStorePrinterStore(LocalContext.current.applicationContext),
-            AndroidPairedPrinterSource(LocalContext.current.applicationContext),
-        ),
+        factory = (LocalContext.current.applicationContext as OtoNotaApplication).let { app ->
+            PrinterSettingsViewModel.factory(app.printerStore, app.pairedPrinterSource)
+        },
     ),
 ) {
     val context = LocalContext.current

@@ -31,13 +31,12 @@ import kotlinx.coroutines.withTimeout
  * @param printerAddress reads the saved printer MAC address, or `null` when the
  *   cashier has not picked a printer yet.
  * @param shopName reads the shop name printed at the top of the receipt; it lives
- *   in the shop profile, which is not wired yet, so it is injected instead of
- *   hardcoded here.
+ *   in the shop profile and is read at print time instead of hardcoded here.
  */
 class RfcommReceiptPrinter(
     private val transport: ReceiptTransport,
-    private val printerAddress: () -> String?,
-    private val shopName: () -> String,
+    private val printerAddress: suspend () -> String?,
+    private val shopName: suspend () -> String,
 ) : ReceiptPrinter {
 
     override suspend fun print(receipt: Receipt): PrintResult {
