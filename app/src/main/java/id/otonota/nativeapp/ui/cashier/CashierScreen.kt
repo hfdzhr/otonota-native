@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -61,8 +62,10 @@ import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
+import id.otonota.nativeapp.ui.components.AddServiceTile
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
@@ -94,6 +97,17 @@ data class CashierActions(
     val onOpenHistory: () -> Unit = {},
     val onOpenPrinterSettings: () -> Unit = {},
     val onPrint: () -> Unit = {},
+    val onToggleManageCatalog: () -> Unit = {},
+    val onOpenAddCatalogItem: () -> Unit = {},
+    val onOpenEditCatalogItem: (CatalogItem) -> Unit = {},
+    val onRequestDeleteCatalogItem: (CatalogItem) -> Unit = {},
+    val onDismissCatalogEditor: () -> Unit = {},
+    val onCatalogEditorNameChange: (String) -> Unit = {},
+    val onCatalogEditorPriceChange: (String) -> Unit = {},
+    val onCatalogEditorCategoryChange: (ServiceCategory) -> Unit = {},
+    val onSaveCatalogItem: () -> Unit = {},
+    val onConfirmDeleteCatalogItem: () -> Unit = {},
+    val onCancelDeleteCatalogItem: () -> Unit = {},
 )
 
 @Composable
@@ -158,6 +172,17 @@ fun CashierRoute(
                 }
             },
             onOpenPrinterSettings = onOpenPrinterSettings,
+            onToggleManageCatalog = viewModel::toggleManageCatalog,
+            onOpenAddCatalogItem = viewModel::openAddCatalogItem,
+            onOpenEditCatalogItem = viewModel::openEditCatalogItem,
+            onRequestDeleteCatalogItem = viewModel::requestDeleteCatalogItem,
+            onDismissCatalogEditor = viewModel::dismissCatalogEditor,
+            onCatalogEditorNameChange = viewModel::updateCatalogEditorName,
+            onCatalogEditorPriceChange = viewModel::updateCatalogEditorPrice,
+            onCatalogEditorCategoryChange = viewModel::updateCatalogEditorCategory,
+            onSaveCatalogItem = viewModel::saveCatalogItem,
+            onConfirmDeleteCatalogItem = viewModel::confirmDeleteCatalogItem,
+            onCancelDeleteCatalogItem = viewModel::cancelDeleteCatalogItem,
             onPrint = {
                 if (viewModel.validatePrint() && !waitingForPermission) {
                     if (permissionState.status == BluetoothPermissionStatus.DENIED) {
@@ -225,6 +250,25 @@ fun CashierScreen(
                     )
                 }
             }
+        }
+
+        state.catalogEditor?.let { editor ->
+            CatalogEditorDialog(
+                editor = editor,
+                onNameChange = actions.onCatalogEditorNameChange,
+                onPriceChange = actions.onCatalogEditorPriceChange,
+                onCategoryChange = actions.onCatalogEditorCategoryChange,
+                onSave = actions.onSaveCatalogItem,
+                onDismiss = actions.onDismissCatalogEditor,
+            )
+        }
+        state.pendingDeleteItem?.let { item ->
+            CatalogDeleteConfirmDialog(
+                item = item,
+                isDeleting = state.isDeletingCatalogItem,
+                onConfirm = actions.onConfirmDeleteCatalogItem,
+                onDismiss = actions.onCancelDeleteCatalogItem,
+            )
         }
     }
 }
@@ -300,19 +344,40 @@ private fun CatalogPane(
             VehicleInfoCard(state = state, actions = actions)
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                text = stringResource(R.string.section_service),
-                style = OtoType.Label,
-                color = InkMuted,
-                modifier = Modifier.padding(top = 6.dp),
+            CatalogSectionHeader(
+                isManaging = state.isManagingCatalog,
+                showManageButton = state.catalog.isNotEmpty() || state.isManagingCatalog,
+                onToggleManage = actions.onToggleManageCatalog,
             )
+        }
+        if (state.catalog.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = stringResource(R.string.catalog_empty_hint),
+                    style = OtoType.Body,
+                    color = InkMuted,
+                )
+            }
         }
         items(state.catalog, key = { it.id }) { item ->
             ServiceTile(
                 item = item,
                 quantity = state.quantityOf(item.id),
-                onClick = { actions.onAddItem(item) },
+                isManaging = state.isManagingCatalog,
+                onClick = {
+                    if (state.isManagingCatalog) {
+                        actions.onOpenEditCatalogItem(item)
+                    } else {
+                        actions.onAddItem(item)
+                    }
+                },
+                onDelete = { actions.onRequestDeleteCatalogItem(item) },
             )
+        }
+        if (!state.isManagingCatalog || state.catalog.isEmpty()) {
+            item(key = "add-service-tile") {
+                AddServiceTile(onClick = actions.onOpenAddCatalogItem)
+            }
         }
         if (includeReceipt) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -321,6 +386,54 @@ private fun CatalogPane(
                     onIncrement = actions.onIncrement,
                     onDecrement = actions.onDecrement,
                     modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogSectionHeader(
+    isManaging: Boolean,
+    showManageButton: Boolean,
+    onToggleManage: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.section_service),
+            style = OtoType.Label,
+            color = InkMuted,
+            modifier = Modifier.weight(1f),
+        )
+        if (showManageButton) {
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(shape)
+                    .background(if (isManaging) Ink else Surface, shape)
+                    .then(
+                        if (isManaging) Modifier else Modifier.border(1.5.dp, Outline, shape),
+                    )
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggleManage()
+                    }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isManaging) R.string.catalog_manage_done else R.string.catalog_manage,
+                    ),
+                    style = OtoType.Label,
+                    color = if (isManaging) Surface else Ink,
                 )
             }
         }

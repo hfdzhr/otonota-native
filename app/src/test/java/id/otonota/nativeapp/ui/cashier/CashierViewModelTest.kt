@@ -246,6 +246,140 @@ class CashierViewModelTest {
         assertEquals(PrinterStatus.NOT_SELECTED, viewModel.uiState.value.printerStatus)
     }
 
+    @Test
+    fun `adding new service appends to Katalog Layanan and auto-adds one unit to Rincian Layanan`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.openAddCatalogItem()
+        assertEquals(ServiceCategory.OTHER, viewModel.uiState.value.catalogEditor?.category)
+        viewModel.updateCatalogEditorName("Ganti Kampas Rem")
+        viewModel.updateCatalogEditorPrice("45000")
+        viewModel.updateCatalogEditorCategory(ServiceCategory.SERVICE)
+        viewModel.saveCatalogItem()
+
+        val catalog = viewModel.uiState.value.catalog
+        assertEquals(3, catalog.size)
+        val created = catalog.last()
+        assertEquals("Ganti Kampas Rem", created.name)
+        assertEquals(45_000L, created.price)
+        assertEquals(ServiceCategory.SERVICE, created.category)
+        assertTrue(created.id.isNotBlank())
+        assertEquals(null, viewModel.uiState.value.catalogEditor)
+        assertEquals(1, viewModel.uiState.value.lines.size)
+        assertEquals(created, viewModel.uiState.value.lines.single().item)
+        assertEquals(1, viewModel.uiState.value.lines.single().quantity)
+    }
+
+    @Test
+    fun `invalid or duplicate catalog input sets field errors without saving`() = runTest {
+        val viewModel = viewModel()
+        viewModel.openAddCatalogItem()
+
+        viewModel.updateCatalogEditorName("   ")
+        viewModel.updateCatalogEditorPrice("0")
+        viewModel.saveCatalogItem()
+
+        assertEquals(R.string.catalog_error_name_empty, viewModel.uiState.value.catalogEditor?.nameErrorRes)
+        assertEquals(R.string.catalog_error_price_invalid, viewModel.uiState.value.catalogEditor?.priceErrorRes)
+        assertEquals(2, catalogStore.items.value.size)
+
+        viewModel.updateCatalogEditorName("  ganti   OLI  mesin ")
+        viewModel.updateCatalogEditorPrice("60000")
+        viewModel.saveCatalogItem()
+
+        assertEquals(R.string.catalog_error_name_duplicate, viewModel.uiState.value.catalogEditor?.nameErrorRes)
+        assertEquals(null, viewModel.uiState.value.catalogEditor?.priceErrorRes)
+        assertEquals(2, catalogStore.items.value.size)
+    }
+
+    @Test
+    fun `catalog editor caps name at 40 chars and strips non-digits up to 8 digits for price`() {
+        val viewModel = viewModel()
+        viewModel.openAddCatalogItem()
+
+        viewModel.updateCatalogEditorName("A".repeat(55))
+        viewModel.updateCatalogEditorPrice("Rp 123.456.789")
+
+        assertEquals(40, viewModel.uiState.value.catalogEditor?.name?.length)
+        assertEquals("12345678", viewModel.uiState.value.catalogEditor?.priceInput)
+    }
+
+    @Test
+    fun `editing service updates Katalog Layanan in place without changing active Rincian Layanan`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        assertEquals(false, viewModel.uiState.value.isManagingCatalog)
+
+        viewModel.toggleManageCatalog()
+        assertEquals(true, viewModel.uiState.value.isManagingCatalog)
+
+        viewModel.openEditCatalogItem(oil)
+        val editor = viewModel.uiState.value.catalogEditor!!
+        assertEquals(oil.id, editor.editingId)
+        assertEquals(oil.name, editor.name)
+        assertEquals("55000", editor.priceInput)
+        assertEquals(oil.category, editor.category)
+
+        viewModel.updateCatalogEditorPrice("60000")
+        viewModel.updateCatalogEditorCategory(ServiceCategory.SERVICE)
+        viewModel.saveCatalogItem()
+
+        val updated = viewModel.uiState.value.catalog
+        assertEquals(2, updated.size)
+        assertEquals(CatalogItem("oil", "Ganti Oli Mesin", 60_000L, ServiceCategory.SERVICE), updated.first())
+        assertEquals(wash, updated.last())
+        assertEquals(null, viewModel.uiState.value.catalogEditor)
+        // Active cart line preserves original snapshot (price 55_000, not 60_000).
+        assertEquals(oil, viewModel.uiState.value.lines.single().item)
+        assertEquals(1, viewModel.uiState.value.lines.single().quantity)
+
+        viewModel.toggleManageCatalog()
+        assertEquals(false, viewModel.uiState.value.isManagingCatalog)
+    }
+
+    @Test
+    fun `deleting service requires confirmation, allows empty Katalog Layanan, and keeps active Rincian Layanan`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+
+        viewModel.requestDeleteCatalogItem(oil)
+        assertEquals(oil, viewModel.uiState.value.pendingDeleteItem)
+        viewModel.cancelDeleteCatalogItem()
+        assertEquals(null, viewModel.uiState.value.pendingDeleteItem)
+        assertEquals(2, viewModel.uiState.value.catalog.size)
+
+        viewModel.requestDeleteCatalogItem(oil)
+        viewModel.confirmDeleteCatalogItem()
+        assertEquals(null, viewModel.uiState.value.pendingDeleteItem)
+        assertEquals(listOf(wash), viewModel.uiState.value.catalog)
+        assertEquals(oil, viewModel.uiState.value.lines.single().item)
+
+        viewModel.requestDeleteCatalogItem(wash)
+        viewModel.confirmDeleteCatalogItem()
+        assertTrue(viewModel.uiState.value.catalog.isEmpty())
+        assertEquals(false, viewModel.uiState.value.isManagingCatalog)
+    }
+
+    @Test
+    fun `editing service rejects duplicate name of another item and save failure emits error`() = runTest {
+        val viewModel = viewModel()
+        viewModel.openEditCatalogItem(oil)
+        viewModel.updateCatalogEditorName("cuci motor")
+        viewModel.saveCatalogItem()
+
+        assertEquals(R.string.catalog_error_name_duplicate, viewModel.uiState.value.catalogEditor?.nameErrorRes)
+
+        viewModel.updateCatalogEditorName("Ganti Oli Spesial")
+        catalogStore.throwOnSave = IllegalStateException("disk full")
+        viewModel.saveCatalogItem()
+
+        assertEquals(CashierEvent.Error(R.string.catalog_save_failed), viewModel.events.first())
+        assertEquals(false, viewModel.uiState.value.catalogEditor?.isSaving)
+
+        viewModel.dismissCatalogEditor()
+        assertEquals(null, viewModel.uiState.value.catalogEditor)
+    }
+
     private class FakeReceiptPrinter : ReceiptPrinter {
         val printed = mutableListOf<Receipt>()
         var result: PrintResult = PrintResult.Success
@@ -270,9 +404,11 @@ class CashierViewModelTest {
 
     private class FakeCatalogStore(initial: List<CatalogItem>) : CatalogStore {
         val items = MutableStateFlow(initial)
+        var throwOnSave: Throwable? = null
         override val catalog = items
 
         override suspend fun save(items: List<CatalogItem>) {
+            throwOnSave?.let { throw it }
             this.items.value = items
         }
     }

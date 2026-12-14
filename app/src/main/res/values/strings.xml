@@ -23,6 +23,36 @@
 
     <!-- Service catalog and receipt -->
     <string name="section_service">PILIH LAYANAN</string>
+    <string name="catalog_manage">ATUR</string>
+    <string name="catalog_manage_done">SELESAI</string>
+    <string name="catalog_add_tile">Tambah Layanan</string>
+    <string name="catalog_delete_action_desc">Hapus %1$s</string>
+    <string name="catalog_empty_hint">Belum ada layanan di katalog. Ketuk Tambah Layanan untuk mengisi daftar.</string>
+    <string name="catalog_add_title">Tambah Layanan</string>
+    <string name="catalog_edit_title">Ubah Layanan</string>
+    <string name="catalog_field_name">Nama Layanan</string>
+    <string name="catalog_field_name_hint">Contoh: Ganti Kampas Rem</string>
+    <string name="catalog_name_thermal_hint">Di struk 58 mm, nama panjang terpotong setelah ~20 huruf.</string>
+    <string name="catalog_field_price">Harga (Rp)</string>
+    <string name="catalog_field_price_hint">Contoh: 45000</string>
+    <string name="catalog_field_category">Kategori Warna</string>
+    <string name="catalog_save">SIMPAN</string>
+    <string name="catalog_cancel">BATAL</string>
+    <string name="catalog_error_name_empty">Nama layanan wajib diisi.</string>
+    <string name="catalog_error_name_duplicate">Nama layanan sudah ada di daftar.</string>
+    <string name="catalog_error_price_invalid">Harga wajib diisi dan lebih dari Rp 0.</string>
+    <string name="catalog_save_failed">Gagal menyimpan Katalog Layanan. Coba lagi.</string>
+    <string name="category_oil">Oli</string>
+    <string name="category_tire">Ban</string>
+    <string name="category_battery">Aki</string>
+    <string name="category_wash">Cuci</string>
+    <string name="category_on_site">Panggilan</string>
+    <string name="category_service">Servis</string>
+    <string name="category_other">Lainnya</string>
+    <string name="catalog_delete_title">Hapus Layanan?</string>
+    <string name="catalog_delete_message">%1$s akan dihapus dari Katalog Layanan. Struk yang sudah tercetak tidak berubah.</string>
+    <string name="catalog_confirm_delete">HAPUS</string>
+    <string name="catalog_cancel_delete">BATAL</string>
     <string name="receipt_header">DAFTAR STRUK BELANJA</string>
     <string name="receipt_unit_price">%1$s / item</string>
     <plurals name="receipt_item_count">

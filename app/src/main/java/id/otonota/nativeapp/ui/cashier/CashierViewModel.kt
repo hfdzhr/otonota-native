@@ -11,6 +11,7 @@ import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptItem
 import id.otonota.nativeapp.domain.ReceiptPrinter
 import id.otonota.nativeapp.domain.ReceiptRepository
+import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.store.CatalogStore
 import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
@@ -38,7 +39,7 @@ sealed interface CashierEvent {
  * list transforms so they can be unit tested without Android.
  */
 class CashierViewModel(
-    catalogStore: CatalogStore,
+    private val catalogStore: CatalogStore,
     shopProfileStore: ShopProfileStore,
     printerStore: PrinterStore,
     private val receiptPrinter: ReceiptPrinter,
@@ -69,6 +70,8 @@ class CashierViewModel(
     }
 
     companion object {
+        private val MULTIPLE_SPACES = Regex("\\s+")
+
         fun factory(
             catalogStore: CatalogStore,
             shopProfileStore: ShopProfileStore,
@@ -197,4 +200,162 @@ class CashierViewModel(
     fun updateCustomerName(value: String) {
         _uiState.update { it.copy(customerName = value) }
     }
+
+    fun openAddCatalogItem() {
+        _uiState.update { it.copy(catalogEditor = CatalogEditorState()) }
+    }
+
+    fun openEditCatalogItem(item: CatalogItem) {
+        _uiState.update {
+            it.copy(
+                catalogEditor = CatalogEditorState(
+                    editingId = item.id,
+                    name = item.name,
+                    priceInput = item.price.toString(),
+                    category = item.category,
+                ),
+            )
+        }
+    }
+
+    fun dismissCatalogEditor() {
+        _uiState.update { it.copy(catalogEditor = null) }
+    }
+
+    fun toggleManageCatalog() {
+        _uiState.update { state ->
+            if (state.catalog.isEmpty() && !state.isManagingCatalog) {
+                state
+            } else {
+                state.copy(isManagingCatalog = !state.isManagingCatalog)
+            }
+        }
+    }
+
+    fun requestDeleteCatalogItem(item: CatalogItem) {
+        _uiState.update { it.copy(pendingDeleteItem = item) }
+    }
+
+    fun cancelDeleteCatalogItem() {
+        _uiState.update { it.copy(pendingDeleteItem = null) }
+    }
+
+    fun confirmDeleteCatalogItem() {
+        val state = _uiState.value
+        val target = state.pendingDeleteItem ?: return
+        if (state.isDeletingCatalogItem) return
+        val updatedCatalog = state.catalog.filterNot { it.id == target.id }
+        _uiState.update { it.copy(isDeletingCatalogItem = true) }
+        persistCatalogChange(
+            updatedCatalog = updatedCatalog,
+            onSuccess = {
+                _uiState.update {
+                    it.copy(
+                        pendingDeleteItem = null,
+                        isDeletingCatalogItem = false,
+                        isManagingCatalog = if (updatedCatalog.isEmpty()) false else it.isManagingCatalog,
+                    )
+                }
+            },
+            onError = {
+                _uiState.update { it.copy(pendingDeleteItem = null, isDeletingCatalogItem = false) }
+            },
+        )
+    }
+
+    fun updateCatalogEditorName(value: String) {
+        _uiState.update { state ->
+            val editor = state.catalogEditor ?: return@update state
+            val capped = value.take(CatalogEditorState.MAX_NAME_LENGTH)
+            state.copy(catalogEditor = editor.copy(name = capped, nameErrorRes = null))
+        }
+    }
+
+    fun updateCatalogEditorPrice(value: String) {
+        _uiState.update { state ->
+            val editor = state.catalogEditor ?: return@update state
+            val digits = value.filter(Char::isDigit).take(CatalogEditorState.MAX_PRICE_DIGITS)
+            state.copy(catalogEditor = editor.copy(priceInput = digits, priceErrorRes = null))
+        }
+    }
+
+    fun updateCatalogEditorCategory(category: ServiceCategory) {
+        _uiState.update { state ->
+            val editor = state.catalogEditor ?: return@update state
+            state.copy(catalogEditor = editor.copy(category = category))
+        }
+    }
+
+    fun saveCatalogItem() {
+        val state = _uiState.value
+        val editor = state.catalogEditor ?: return
+        if (editor.isSaving) return
+
+        val normalizedName = normalizeCatalogName(editor.name)
+        val nameErrorRes = when {
+            normalizedName.isEmpty() -> R.string.catalog_error_name_empty
+            state.catalog.any {
+                it.id != editor.editingId && normalizeCatalogName(it.name).equals(normalizedName, ignoreCase = true)
+            } -> R.string.catalog_error_name_duplicate
+            else -> null
+        }
+        val parsedPrice = editor.parsedPrice
+        val priceErrorRes = if (parsedPrice == null || parsedPrice <= 0L) {
+            R.string.catalog_error_price_invalid
+        } else {
+            null
+        }
+        if (nameErrorRes != null || priceErrorRes != null) {
+            _uiState.update {
+                it.copy(catalogEditor = editor.copy(nameErrorRes = nameErrorRes, priceErrorRes = priceErrorRes))
+            }
+            return
+        }
+
+        val item = CatalogItem(
+            id = editor.editingId ?: UUID.randomUUID().toString(),
+            name = normalizedName,
+            price = parsedPrice!!,
+            category = editor.category,
+        )
+        val updatedCatalog = if (editor.isEditing) {
+            state.catalog.map { if (it.id == editor.editingId) item else it }
+        } else {
+            state.catalog + item
+        }
+        _uiState.update { it.copy(catalogEditor = editor.copy(isSaving = true)) }
+        persistCatalogChange(
+            updatedCatalog = updatedCatalog,
+            onSuccess = {
+                _uiState.update { it.copy(catalogEditor = null) }
+                if (!editor.isEditing) {
+                    addItem(item)
+                }
+            },
+            onError = {
+                _uiState.update { it.copy(catalogEditor = it.catalogEditor?.copy(isSaving = false)) }
+            },
+        )
+    }
+
+    private fun persistCatalogChange(
+        updatedCatalog: List<CatalogItem>,
+        onSuccess: () -> Unit,
+        onError: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                catalogStore.save(updatedCatalog)
+                onSuccess()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onError()
+                _events.send(CashierEvent.Error(R.string.catalog_save_failed))
+            }
+        }
+    }
+
+    private fun normalizeCatalogName(raw: String): String =
+        raw.trim().replace(MULTIPLE_SPACES, " ")
 }
