@@ -33,15 +33,20 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,12 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
-import id.otonota.nativeapp.store.DataStoreCatalogStore
-import id.otonota.nativeapp.store.DataStorePrinterStore
-import id.otonota.nativeapp.store.DataStoreShopProfileStore
+import id.otonota.nativeapp.permission.BluetoothPermissionStatus
+import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
@@ -87,23 +92,52 @@ data class CashierActions(
     val onBikeModelChange: (String) -> Unit = {},
     val onCustomerNameChange: (String) -> Unit = {},
     val onOpenPrinterSettings: () -> Unit = {},
+    val onPrint: () -> Unit = {},
 )
 
 @Composable
 fun CashierRoute(
     onOpenPrinterSettings: () -> Unit = {},
-    // Move store assembly to OtoNotaApplication in #9.
-    viewModel: CashierViewModel = viewModel(
-        factory = CashierViewModel.factory(
-            DataStoreCatalogStore(LocalContext.current.applicationContext),
-            DataStoreShopProfileStore(LocalContext.current.applicationContext),
-            DataStorePrinterStore(LocalContext.current.applicationContext),
-        ),
-    ),
+    onPrinted: (Long) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val app = context.applicationContext as OtoNotaApplication
+    val viewModel: CashierViewModel = viewModel(
+        factory = CashierViewModel.factory(
+            app.catalogStore, app.shopProfileStore, app.printerStore,
+            app.receiptPrinter, app.receiptRepository,
+        ),
+    )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val permissionState = rememberBluetoothPermissionState()
+    val currentOnPrinted by rememberUpdatedState(onPrinted)
+    var waitingForPermission by remember { mutableStateOf(false) }
+
+    LaunchedEffect(viewModel, resources) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is CashierEvent.Error -> launch {
+                    snackbarHostState.showSnackbar(resources.getString(event.messageRes))
+                }
+                is CashierEvent.Printed -> currentOnPrinted(event.total)
+            }
+        }
+    }
+    LaunchedEffect(permissionState.resultCount) {
+        if (waitingForPermission && permissionState.resultCount > 0) {
+            waitingForPermission = false
+            if (permissionState.status == BluetoothPermissionStatus.DENIED) {
+                snackbarHostState.showSnackbar(resources.getString(R.string.bluetooth_permission_denied))
+            } else {
+                viewModel.print()
+            }
+        }
+    }
     CashierScreen(
         state = state,
+        snackbarHostState = snackbarHostState,
         actions = CashierActions(
             onAddItem = viewModel::addItem,
             onIncrement = viewModel::increment,
@@ -112,6 +146,16 @@ fun CashierRoute(
             onBikeModelChange = viewModel::updateBikeModel,
             onCustomerNameChange = viewModel::updateCustomerName,
             onOpenPrinterSettings = onOpenPrinterSettings,
+            onPrint = {
+                if (viewModel.validatePrint() && !waitingForPermission) {
+                    if (permissionState.status == BluetoothPermissionStatus.DENIED) {
+                        waitingForPermission = true
+                        permissionState.request()
+                    } else {
+                        viewModel.print()
+                    }
+                }
+            },
         ),
     )
 }
@@ -120,10 +164,9 @@ fun CashierRoute(
 fun CashierScreen(
     state: CashierUiState,
     actions: CashierActions,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val printNotReady = stringResource(R.string.message_print_not_ready)
     val historyNotReady = stringResource(R.string.message_history_not_ready)
 
     fun showMessage(message: String) {
@@ -148,8 +191,8 @@ fun CashierScreen(
                 if (!wide) {
                     TotalBar(
                         total = state.total,
-                        printEnabled = !state.isEmpty,
-                        onPrint = { showMessage(printNotReady) },
+                        printEnabled = !state.isPrinting,
+                        onPrint = actions.onPrint,
                         modifier = Modifier
                             .imePadding()
                             .navigationBarsPadding(),
@@ -163,7 +206,7 @@ fun CashierScreen(
                     WideCashierLayout(
                         state = state,
                         actions = actions,
-                        onPrint = { showMessage(printNotReady) },
+                        onPrint = actions.onPrint,
                         onPrinterPillClick = actions.onOpenPrinterSettings,
                     )
                 } else {
@@ -218,7 +261,7 @@ private fun WideCashierLayout(
             }
             TotalBar(
                 total = state.total,
-                printEnabled = !state.isEmpty,
+                printEnabled = !state.isPrinting,
                 onPrint = onPrint,
             )
         }

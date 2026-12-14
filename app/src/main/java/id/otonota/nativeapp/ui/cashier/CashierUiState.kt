@@ -12,6 +12,7 @@ data class CashierUiState(
     val bikeModel: String = "",
     val customerName: String = "",
     val printerName: String? = null,
+    val isPrinting: Boolean = false,
 ) {
     /**
      * Derived, never stored: a printed status field could drift from the saved

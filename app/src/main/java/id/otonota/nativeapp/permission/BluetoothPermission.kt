@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 data class BluetoothPermissionState(
     val status: BluetoothPermissionStatus,
     val request: () -> Unit,
+    val resultCount: Int = 0,
 )
 
 /**
@@ -38,6 +40,7 @@ fun rememberBluetoothPermissionState(): BluetoothPermissionState {
     var status by remember(requiredPermissions) {
         mutableStateOf(readStatus(context, requiredPermissions))
     }
+    var resultCount by remember { mutableIntStateOf(0) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -47,11 +50,13 @@ fun rememberBluetoothPermissionState(): BluetoothPermissionState {
         } else {
             BluetoothPermissionStatus.DENIED
         }
+        resultCount++
     }
 
-    return remember(status, requiredPermissions, launcher) {
+    return remember(status, resultCount, requiredPermissions, launcher) {
         BluetoothPermissionState(
             status = status,
+            resultCount = resultCount,
             request = {
                 // API 30 and below have no runtime permission to ask for.
                 if (requiredPermissions.isNotEmpty()) {
