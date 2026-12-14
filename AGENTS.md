@@ -84,7 +84,9 @@ will fail.
   Keep new code behind those seams
 - Package layout under `app/src/main/java/id/otonota/nativeapp/`:
   - `domain/` — plain Kotlin models, no Android imports (`CartLine`, `CatalogItem`,
-    `PrinterStatus`, `SampleCatalog`)
+    `PrinterStatus`, `SampleCatalog`, `Receipt`, `ReceiptItem`, `ShopProfile`)
+  - `printer/` — ESC/POS byte building and, later, the RFCOMM adapter; the byte
+    builder is pure JVM (`EscPosReceiptBuilder`)
   - `ui/<feature>/` — `XxxScreen.kt`, `XxxUiState.kt`, `XxxViewModel.kt`
     (today only `ui/cashier/`)
   - `ui/components/` — shared design-system primitives (`OtoButton`, `OtoTextField`,
