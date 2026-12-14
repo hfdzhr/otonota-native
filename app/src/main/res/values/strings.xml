@@ -38,4 +38,10 @@
     <string name="message_print_not_ready">Printer belum tersambung. Cetak struk menyusul di tahap berikutnya.</string>
     <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>
     <string name="message_printer_settings_not_ready">Pengaturan printer menyusul di tahap berikutnya.</string>
+
+    <!-- Printer errors (ticket #2) -->
+    <string name="printer_not_selected">Printer belum dipilih. Silakan pilih printer di Pengaturan.</string>
+    <string name="bluetooth_permission_denied">Izin Bluetooth ditolak. Pastikan aplikasi memiliki izin akses Bluetooth</string>
+    <string name="printer_timeout">Printer tidak merespons. Coba lagi.</string>
+    <string name="printer_io_error">Gagal mengirim ke printer. Periksa koneksi Bluetooth.</string>
 </resources>
