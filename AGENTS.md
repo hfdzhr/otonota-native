@@ -87,6 +87,8 @@ will fail.
     `PrinterStatus`, `SampleCatalog`, `Receipt`, `ReceiptItem`, `ShopProfile`)
   - `printer/` — ESC/POS byte building and, later, the RFCOMM adapter; the byte
     builder is pure JVM (`EscPosReceiptBuilder`)
+  - `permission/` — runtime permission handling: `BluetoothPermissionPolicy`,
+    `BluetoothPermission`, and related tests (ticket #4)
   - `ui/<feature>/` — `XxxScreen.kt`, `XxxUiState.kt`, `XxxViewModel.kt`
     (today only `ui/cashier/`)
   - `ui/components/` — shared design-system primitives (`OtoButton`, `OtoTextField`,
