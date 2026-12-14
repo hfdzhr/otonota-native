@@ -297,6 +297,10 @@ Semua sudah tercatat di ADR; daftar ini untuk memudahkan pembacaan saat review:
   ulang (ADR-0005). Di Flutter, struk cetak ulang tercetak dengan jam cetak
   ulang.
 - `applicationId` dan namespace berbeda dari aplikasi Flutter (ADR-0006).
+- Baris bold — nama bengkel dan TOTAL — memakai `GS ! 0x01`, tinggi dobel saja.
+  Flutter memakai `GS ! 0x11` yang juga melebarkan karakter, sehingga baris TOTAL
+  yang dipadatkan 32 kolom terlipat jadi dua baris di kertas. Jumlah feed sebelum
+  cut tetap 9 newline seperti Flutter.
 
 ## 10. Kriteria selesai
 
@@ -316,18 +320,19 @@ Semua sudah tercatat di ADR; daftar ini untuk memudahkan pembacaan saat review:
 
 ## 11. Konflik dokumen yang perlu dibereskan
 
-Ditemukan saat menyusun spec ini, belum diubah:
+Ditemukan saat menyusun spec ini. Tiga item pertama sudah dibereskan, item 4
+masih terbuka:
 
-1. `PRODUCT.md` menyebut "soft-delete past transactions", sedangkan ADR-0003
-   menetapkan hard delete karena itulah yang benar-benar dijalankan Flutter.
-   ADR yang berlaku; `PRODUCT.md` perlu diselaraskan.
-2. `PRODUCT.md` menyebut "printer auto-connect on splash" dan "disconnect →
-   reconnect before every print". Itu perilaku Flutter yang sudah digantikan
-   ADR-0001. `PRODUCT.md` perlu diselaraskan.
-3. `PRODUCT.md` menyebut `CONTEXT.md` sebagai glosarium, padahal namanya
+1. ~~`PRODUCT.md` menyebut "soft-delete past transactions"~~. Sekarang menyebut
+   hard delete sesuai ADR-0003.
+2. ~~`PRODUCT.md` menyebut "printer auto-connect on splash" dan "disconnect →
+   reconnect before every print"~~. Sekarang menyebut socket baru per
+   pencetakan sesuai ADR-0001.
+3. ~~`PRODUCT.md` menyebut `CONTEXT.md` sebagai glosarium~~. Sekarang
    `GLOSSARY.md`.
-4. `PlateNumberFormatter` native belum punya padanan validasi pola nomor polisi
-   yang dipakai Flutter. Perlu ditambahkan di ticket cetak.
+4. **Masih terbuka.** `PlateNumberFormatter` native belum punya padanan
+   validasi pola nomor polisi yang dipakai Flutter. Perlu ditambahkan di ticket
+   cetak.
 
 ## 12. Pertanyaan terbuka
 

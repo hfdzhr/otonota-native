@@ -16,7 +16,7 @@ Edit the "Label in our tracker" column if the tracker ends up using a different 
 
 ## Label creation status
 
-The labels above are **not created yet**: the GitHub repo `hfdzhr/otonota-native` doesn't exist and this clone has no remote, so `gh label create` has nowhere to run. Once the repo is pushed, create them with:
+The labels above **exist** on `hfdzhr/otonota-native`. Recreate them with:
 
 ```bash
 for l in needs-triage needs-info ready-for-agent ready-for-human wontfix; do
@@ -24,4 +24,6 @@ for l in needs-triage needs-info ready-for-agent ready-for-human wontfix; do
 done
 ```
 
-Until then, `gh` commands from the skills will fail with "no git remotes found". Local `.scratch/<feature>/` markdown is the fallback if work has to start before the repo exists.
+The current ticket set lives in `docs/spec/struk-native-port.md` §8 and is filed as
+issues #1–#10, wired with GitHub's native **blocked_by** dependencies. A ticket
+carries `ready-for-agent` only once every blocker is closed.

@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues in **`hfdzhr/otonota-native`**. Use the `gh` CLI for all operations.
 
-> **Status:** this clone has no git remote yet and the GitHub repo hasn't been created. Until it is, `gh` can't infer the repo, so every command below needs an explicit `-R hfdzhr/otonota-native`, and will fail regardless because the repo doesn't exist. Push the repo first.
+> **Status:** issues live in GitHub, remote `origin` is `https://github.com/hfdzhr/otonota-native.git`.
 
 ## Conventions
 

@@ -18,14 +18,14 @@ OtoNota is a lightweight digital point-of-sale app for small motorcycle repair s
 
 ## Positioning
 
-The only flow the user needs: tap an item → enter plate number → print. No multi-step checkout, no per-session login, no mandatory internet connection. The printer auto-connects on app launch. Built for shops that have never used a digital POS system before.
+The only flow the user needs: tap an item → enter plate number → print. No multi-step checkout, no per-session login, no mandatory internet connection. The printer stays paired in Android system settings; the app opens a fresh Bluetooth connection for each print and closes it afterwards (ADR-0001), so there is nothing to auto-connect on launch. Built for shops that have never used a digital POS system before.
 
 ## Operating Context
 
 - **Hardware:** Android phone/tablet (screen ~5–10 inches), Xantri BT-58D Bluetooth thermal printer (58 mm, no auto-cutter), already paired via Android system Bluetooth settings before the app opens.
 - **Environment:** Motorcycle repair shop service counter — bright/harsh lighting, potentially greasy hands, noisy background, operator may be standing or seated.
-- **Per-visit flow:** Open app (auto-connect printer) → select service items from catalog → add/edit items → fill in vehicle data (plate number, bike type, optional customer name) → print receipt → calculate change on the success screen → done.
-- **History:** View, search, reprint, or soft-delete past transactions via the History tab — offline-first with Firestore sync.
+- **Per-visit flow:** Open app (splash does not connect the printer) → select service items from catalog → add/edit items → fill in vehicle data (plate number, bike type, optional customer name) → print receipt → calculate change on the success screen → done.
+- **History:** View, search, reprint, or permanently delete past transactions via the History tab — offline-first with Firestore sync. Deletion is a hard delete: the document is removed, there is no soft-delete flag (ADR-0003).
 - **Monthly summary:** Revenue total and transaction count per calendar month, available on the History screen.
 - **Settings:** Shop name configured once in Shop Profile; appears on every printed receipt.
 
@@ -33,8 +33,8 @@ The only flow the user needs: tap an item → enter plate number → print. No m
 
 - **Service catalog:** List of service/spare part items with name and price, managed by the shop owner.
 - **Thermal receipt:** 32-column plain-text layout, printed to a 58 mm printer via Bluetooth.
-- **Bluetooth:** Auto-connect on splash screen; disconnect → reconnect before every print; retry up to 3×. The app does not scan for Bluetooth devices — the printer must already be paired in Android system settings.
-- **Persistence:** Local via SharedPreferences (catalog, shop profile, printer settings); cloud via Firestore (receipt history, shop profile sync).
+- **Bluetooth:** The printer is not scanned for or connected ahead of time; each print opens a fresh RFCOMM socket, writes, and closes it in `finally` (ADR-0001). Every attempt is bounded by a 10 s timeout and retried at most 3×, 700 ms apart. Permissions are requested when needed, on two paths for Android 11 vs 12+ (ADR-0002). The app does not scan for Bluetooth devices — the printer must already be paired in Android system settings.
+- **Persistence:** Local via DataStore Preferences (catalog, shop profile, printer settings); cloud via Firestore (receipt history, shop profile sync).
 - **Offline-first:** History is accessible without internet; sync happens when connectivity is restored.
 - **Out of scope:** User login/authentication, multi-shop support, tax reports, payment gateway integration, iOS version.
 - **Canonical terminology:** Receipt, CartLine, Reprint, Monthly Summary, Shop Profile.
@@ -43,18 +43,17 @@ The only flow the user needs: tap an item → enter plate number → print. No m
 
 - **App name:** OtoNota (shown in the app bar and on printed receipts).
 - **Shop name:** Configured by each shop owner — no globally hardcoded shop name.
-- **Assets:** `assets/images/logo.png` — used as the Android launcher icon; not an in-screen UI ornament.
+- **Assets:** `res/drawable/ic_launcher_foreground.xml` — the launcher icon; not an in-screen UI ornament.
 - **UI language:** Bahasa Indonesia — all user-visible text (labels, buttons, error messages, snackbars, dialogs).
 - **Code language:** English — all variable names, function names, class names, file names, and code comments.
 
 ## Evidence on Hand
 
-- Full Kotlin + Compose source in `app/src/main/java/id/otonota/nativeapp/` — every screen, component, and formatter.
+- Kotlin + Compose source in `app/src/main/java/id/otonota/nativeapp/`. The cashier screen and the ESC/POS receipt builder exist; the print adapter, history, success, and printer-settings screens are still being ported (`docs/spec/struk-native-port.md` §7 tracks which is which).
 - The frozen Flutter original lives in the sibling repo `otonota/`, kept as a reference for behaviour only.
-- Confirmed domain glossary in `CONTEXT.md`.
+- Confirmed domain glossary in `GLOSSARY.md`.
 - `DESIGN.md` — incumbent visual design system (workshop POS aesthetic, Safety Amber accent, Industrial Charcoal).
 - ADR-0001, ADR-0002, ADR-0003 in `docs/adr/` — locked Bluetooth and Firestore architecture decisions.
-- App logo at `assets/images/logo.png`.
 - **Absent:** UI screenshots or golden fixtures from a running build, real user testimonials, revenue data, or marketing materials.
 
 ## Product Principles
