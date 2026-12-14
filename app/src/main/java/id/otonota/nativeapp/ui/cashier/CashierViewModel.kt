@@ -1,22 +1,56 @@
 package id.otonota.nativeapp.ui.cashier
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.store.CatalogStore
+import id.otonota.nativeapp.store.ShopProfileStore
 import id.otonota.nativeapp.util.PlateNumberFormatter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Holds the receipt being built on the cashier screen. Cart mutations are pure
  * list transforms so they can be unit tested without Android.
  */
-class CashierViewModel : ViewModel() {
+class CashierViewModel(
+    catalogStore: CatalogStore,
+    shopProfileStore: ShopProfileStore,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CashierUiState())
     val uiState: StateFlow<CashierUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            catalogStore.catalog.collect { catalog ->
+                _uiState.update { it.copy(catalog = catalog) }
+            }
+        }
+        viewModelScope.launch {
+            shopProfileStore.profile.collect { profile ->
+                _uiState.update { it.copy(shopName = profile.shopName) }
+            }
+        }
+    }
+
+    companion object {
+        fun factory(
+            catalogStore: CatalogStore,
+            shopProfileStore: ShopProfileStore,
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                require(modelClass.isAssignableFrom(CashierViewModel::class.java))
+                @Suppress("UNCHECKED_CAST")
+                return CashierViewModel(catalogStore, shopProfileStore) as T
+            }
+        }
+    }
 
     /** Tapping a service tile adds one unit, or bumps an existing line. */
     fun addItem(item: CatalogItem) {

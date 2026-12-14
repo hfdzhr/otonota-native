@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +55,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.store.DataStoreCatalogStore
+import id.otonota.nativeapp.store.DataStoreShopProfileStore
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
@@ -85,7 +88,15 @@ data class CashierActions(
 )
 
 @Composable
-fun CashierRoute(viewModel: CashierViewModel = viewModel()) {
+fun CashierRoute(
+    // Move store assembly to OtoNotaApplication in #9.
+    viewModel: CashierViewModel = viewModel(
+        factory = CashierViewModel.factory(
+            DataStoreCatalogStore(LocalContext.current.applicationContext),
+            DataStoreShopProfileStore(LocalContext.current.applicationContext),
+        ),
+    ),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CashierScreen(
         state = state,

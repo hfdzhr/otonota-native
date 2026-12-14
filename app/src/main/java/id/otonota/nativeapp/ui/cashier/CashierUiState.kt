@@ -3,13 +3,10 @@ package id.otonota.nativeapp.ui.cashier
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
 import id.otonota.nativeapp.domain.PrinterStatus
-import id.otonota.nativeapp.domain.SampleCatalog
 
 data class CashierUiState(
-    // Shop Profile persistence arrives with the settings ticket; until then the
-    // app bar shows this placeholder name.
-    val shopName: String = "Bengkel OtoNota",
-    val catalog: List<CatalogItem> = SampleCatalog.items,
+    val shopName: String = "",
+    val catalog: List<CatalogItem> = emptyList(),
     val lines: List<CartLine> = emptyList(),
     val plateNumber: String = "",
     val bikeModel: String = "",
