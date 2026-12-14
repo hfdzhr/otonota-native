@@ -91,12 +91,14 @@ data class CashierActions(
     val onPlateNumberChange: (String) -> Unit = {},
     val onBikeModelChange: (String) -> Unit = {},
     val onCustomerNameChange: (String) -> Unit = {},
+    val onOpenHistory: () -> Unit = {},
     val onOpenPrinterSettings: () -> Unit = {},
     val onPrint: () -> Unit = {},
 )
 
 @Composable
 fun CashierRoute(
+    onOpenHistory: () -> Unit = {},
     onOpenPrinterSettings: () -> Unit = {},
     onPrinted: (Long) -> Unit = {},
 ) {
@@ -113,6 +115,7 @@ fun CashierRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val permissionState = rememberBluetoothPermissionState()
     val currentOnPrinted by rememberUpdatedState(onPrinted)
+    val scope = rememberCoroutineScope()
     var waitingForPermission by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel, resources) {
@@ -145,6 +148,15 @@ fun CashierRoute(
             onPlateNumberChange = viewModel::updatePlateNumber,
             onBikeModelChange = viewModel::updateBikeModel,
             onCustomerNameChange = viewModel::updateCustomerName,
+            onOpenHistory = {
+                if (app.receiptRepository != null) {
+                    onOpenHistory()
+                } else {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.message_history_not_ready))
+                    }
+                }
+            },
             onOpenPrinterSettings = onOpenPrinterSettings,
             onPrint = {
                 if (viewModel.validatePrint() && !waitingForPermission) {
@@ -166,13 +178,6 @@ fun CashierScreen(
     actions: CashierActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val scope = rememberCoroutineScope()
-    val historyNotReady = stringResource(R.string.message_history_not_ready)
-
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
-    }
-
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Canvas)) {
         // 700dp is the only breakpoint in the system: below it the receipt sits
         // under the catalog, above it the screen splits into two panes.
@@ -183,7 +188,7 @@ fun CashierScreen(
             topBar = {
                 CashierTopBar(
                     shopName = state.shopName,
-                    onHistory = { showMessage(historyNotReady) },
+                    onHistory = actions.onOpenHistory,
                     onPrinterSettings = actions.onOpenPrinterSettings,
                 )
             },

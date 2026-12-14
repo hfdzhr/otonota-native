@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import java.time.LocalDateTime
 
 /**
  * Prints a receipt through [ReceiptTransport], one fresh connection per attempt.
@@ -39,11 +40,11 @@ class RfcommReceiptPrinter(
     private val shopName: suspend () -> String,
 ) : ReceiptPrinter {
 
-    override suspend fun print(receipt: Receipt): PrintResult {
+    override suspend fun print(receipt: Receipt, reprintAt: LocalDateTime?): PrintResult {
         val address = printerAddress()?.takeIf { it.isNotBlank() }
             ?: return PrintResult.Failure(PrintFailureReason.PRINTER_NOT_SELECTED)
 
-        val bytes = EscPosReceiptBuilder.build(receipt, shopName())
+        val bytes = EscPosReceiptBuilder.build(receipt, shopName(), reprintAt)
 
         var lastReason = PrintFailureReason.IO_ERROR
         repeat(MAX_ATTEMPTS) { attempt ->

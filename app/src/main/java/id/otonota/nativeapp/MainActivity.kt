@@ -4,12 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.otonota.nativeapp.ui.cashier.CashierRoute
+import id.otonota.nativeapp.ui.history.HistoryRoute
 import id.otonota.nativeapp.ui.settings.PrinterSettingsRoute
 import id.otonota.nativeapp.ui.splash.SplashRoute
 import id.otonota.nativeapp.ui.success.SuccessRoute
@@ -36,6 +38,11 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("cashier") {
                         CashierRoute(
+                            onOpenHistory = {
+                                navController.navigate("history") {
+                                    launchSingleTop = true
+                                }
+                            },
                             onOpenPrinterSettings = {
                                 navController.navigate("printer_settings") {
                                     launchSingleTop = true
@@ -47,6 +54,20 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         )
+                    }
+                    composable("history") {
+                        val app = LocalContext.current.applicationContext as OtoNotaApplication
+                        app.receiptRepository?.let { repository ->
+                            HistoryRoute(
+                                onBack = {
+                                    if (navController.currentDestination?.route == "history") {
+                                        navController.popBackStack()
+                                    }
+                                },
+                                repository = repository,
+                                printer = app.receiptPrinter,
+                            )
+                        }
                     }
                     composable("printer_settings") {
                         PrinterSettingsRoute(

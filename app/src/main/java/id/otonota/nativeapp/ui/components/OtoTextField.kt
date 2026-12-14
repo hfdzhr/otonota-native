@@ -62,19 +62,35 @@ fun OtoTextField(
 ) {
     val fieldState = rememberTextFieldState(initialText = value)
     val onTextChange by rememberUpdatedState(onValueChange)
+    val latestValue by rememberUpdatedState(value)
+    val pendingEchoes = remember { ArrayDeque<String>() }
 
     // User edits remain in the same editing state, including selection and IME
-    // composition. Only an actual external change replaces that state.
+    // composition. Stale recompositions echoing earlier keystrokes are ignored,
+    // and only an actual external change replaces the editing state.
     LaunchedEffect(value) {
-        if (fieldState.text.toString() != value) {
-            fieldState.edit {
-                replace(0, length, value)
-                selection = TextRange(value.length)
+        if (fieldState.text.toString() == value) {
+            pendingEchoes.clear()
+        } else {
+            val matchIndex = pendingEchoes.indexOf(value)
+            if (matchIndex >= 0) {
+                repeat(matchIndex + 1) { pendingEchoes.removeFirst() }
+            } else {
+                pendingEchoes.clear()
+                fieldState.edit {
+                    replace(0, length, value)
+                    selection = TextRange(value.length)
+                }
             }
         }
     }
     LaunchedEffect(fieldState) {
-        snapshotFlow { fieldState.text.toString() }.collect { onTextChange(it) }
+        snapshotFlow { fieldState.text.toString() }.collect { text ->
+            if (text != latestValue) {
+                pendingEchoes.addLast(text)
+            }
+            onTextChange(text)
+        }
     }
 
     val interactionSource = remember { MutableInteractionSource() }

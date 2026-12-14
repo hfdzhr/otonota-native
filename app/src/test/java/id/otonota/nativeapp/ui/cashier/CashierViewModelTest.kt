@@ -16,7 +16,9 @@ import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +29,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDateTime
+import java.time.YearMonth
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CashierViewModelTest {
@@ -215,6 +219,18 @@ class CashierViewModelTest {
     }
 
     @Test
+    fun `repository save failure after successful print still clears cart and emits printed`() = runTest {
+        receiptRepository.throwOnSave = IllegalStateException("Firestore offline")
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+
+        viewModel.print()
+
+        assertTrue(viewModel.uiState.value.lines.isEmpty())
+        assertEquals(CashierEvent.Printed(oil.price), viewModel.events.first())
+    }
+
+    @Test
     fun `saved printer updates pill status to selected and null reverts to not selected`() {
         val viewModel = viewModel()
         assertEquals(PrinterStatus.NOT_SELECTED, viewModel.uiState.value.printerStatus)
@@ -233,7 +249,7 @@ class CashierViewModelTest {
     private class FakeReceiptPrinter : ReceiptPrinter {
         val printed = mutableListOf<Receipt>()
         var result: PrintResult = PrintResult.Success
-        override suspend fun print(receipt: Receipt): PrintResult {
+        override suspend fun print(receipt: Receipt, reprintAt: LocalDateTime?): PrintResult {
             printed += receipt
             return result
         }
@@ -241,9 +257,15 @@ class CashierViewModelTest {
 
     private class FakeReceiptRepository : ReceiptRepository {
         val saved = mutableListOf<Receipt>()
+        var throwOnSave: Throwable? = null
         override suspend fun save(receipt: Receipt) {
+            throwOnSave?.let { throw it }
             saved += receipt
         }
+
+        override fun observeMonth(month: YearMonth): Flow<List<Receipt>> = emptyFlow()
+
+        override suspend fun delete(receiptId: String) = Unit
     }
 
     private class FakeCatalogStore(initial: List<CatalogItem>) : CatalogStore {

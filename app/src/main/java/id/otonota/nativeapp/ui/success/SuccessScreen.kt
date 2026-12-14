@@ -16,8 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -134,6 +135,7 @@ fun SuccessScreen(
                     placeholder = stringResource(R.string.success_received_hint),
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
+                    inputTransformation = DigitsOnlyInputTransformation,
                 )
                 Spacer(Modifier.height(2.dp))
                 Column(
@@ -172,5 +174,11 @@ fun SuccessScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+private val DigitsOnlyInputTransformation = InputTransformation {
+    if (!asCharSequence().all { it.isDigit() }) {
+        revertAllChanges()
     }
 }

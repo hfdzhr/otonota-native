@@ -16,6 +16,7 @@ import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import id.otonota.nativeapp.ui.print.messageRes
 import id.otonota.nativeapp.util.PlateNumberFormatter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,7 +116,13 @@ class CashierViewModel(
             try {
                 when (val result = receiptPrinter.print(receipt)) {
                     PrintResult.Success -> {
-                        receiptRepository?.save(receipt)
+                        try {
+                            receiptRepository?.save(receipt)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Receipt already printed; still reset cart and open Success screen.
+                        }
                         _uiState.update {
                             it.copy(lines = emptyList(), plateNumber = "", bikeModel = "", customerName = "")
                         }

@@ -1,5 +1,7 @@
 package id.otonota.nativeapp.domain
 
+import java.time.LocalDateTime
+
 /**
  * Sends a [Receipt] to the thermal printer.
  *
@@ -8,7 +10,7 @@ package id.otonota.nativeapp.domain
  * can be unit tested on the JVM without a device (ADR-0001).
  */
 interface ReceiptPrinter {
-    suspend fun print(receipt: Receipt): PrintResult
+    suspend fun print(receipt: Receipt, reprintAt: LocalDateTime? = null): PrintResult
 }
 
 /** Outcome of one `print` call, as seen by the cashier screen. */

@@ -6,12 +6,16 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * The Bluetooth permission state the print path needs, plus the only way to ask
@@ -36,11 +40,22 @@ data class BluetoothPermissionState(
 @Composable
 fun rememberBluetoothPermissionState(): BluetoothPermissionState {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val requiredPermissions = BluetoothPermissionPolicy.requiredPermissions(Build.VERSION.SDK_INT)
     var status by remember(requiredPermissions) {
         mutableStateOf(readStatus(context, requiredPermissions))
     }
     var resultCount by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(lifecycleOwner, context, requiredPermissions) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                status = readStatus(context, requiredPermissions)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
