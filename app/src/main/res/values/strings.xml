@@ -49,6 +49,32 @@
     <string name="message_print_not_ready">Printer belum tersambung. Cetak struk menyusul di tahap berikutnya.</string>
     <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>
 
+    <!-- Receipt history -->
+    <string name="history_title">Riwayat Struk</string>
+    <string name="history_previous_month">Bulan sebelumnya</string>
+    <string name="history_next_month">Bulan berikutnya</string>
+    <string name="history_summary_title">RINGKASAN BULANAN</string>
+    <plurals name="history_receipt_count">
+        <item quantity="other">%1$d struk</item>
+    </plurals>
+    <string name="history_search_label">CARI STRUK</string>
+    <string name="history_search_hint">Nomor Polisi, Pelanggan, atau Jenis Motor</string>
+    <string name="history_list_title">DAFTAR STRUK</string>
+    <string name="history_empty_month">Belum ada struk pada bulan ini.</string>
+    <string name="history_empty_search">Tidak ada struk yang cocok dengan pencarian.</string>
+    <string name="history_loading">Memuat Riwayat Struk…</string>
+    <string name="history_load_error">Gagal memuat Riwayat Struk. Coba pilih bulan lain lalu kembali.</string>
+    <string name="history_delete_error">Gagal menghapus struk. Coba lagi.</string>
+    <string name="history_print_again">CETAK ULANG</string>
+    <string name="history_delete">HAPUS STRUK</string>
+    <string name="history_delete_title">Hapus Struk?</string>
+    <string name="history_delete_message">Struk dengan Waktu Transaksi %1$s akan dihapus permanen dari Riwayat Struk.</string>
+    <string name="history_no_plate">Tanpa Nomor Polisi</string>
+    <string name="history_confirm_delete">HAPUS</string>
+    <string name="history_cancel_delete">BATAL</string>
+    <string name="history_dismiss_error">TUTUP</string>
+    <string name="history_transaction_time">Waktu Transaksi: %1$s</string>
+
     <!-- Printer settings -->
     <string name="printer_settings_title">Pengaturan Printer</string>
     <string name="printer_saved_section">PRINTER TERSIMPAN</string>

@@ -4,6 +4,7 @@ import id.otonota.nativeapp.domain.PrintFailureReason
 import id.otonota.nativeapp.domain.PrintResult
 import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptPrinter
+import java.time.LocalDateTime
 
 /**
  * Records what was asked of the printer and answers with a scripted result.
@@ -18,7 +19,7 @@ class FakeReceiptPrinter(
     /** Every receipt handed to [print], in call order. */
     val printedReceipts: MutableList<Receipt> = mutableListOf()
 
-    override suspend fun print(receipt: Receipt): PrintResult {
+    override suspend fun print(receipt: Receipt, reprintAt: LocalDateTime?): PrintResult {
         printedReceipts += receipt
         return result
     }

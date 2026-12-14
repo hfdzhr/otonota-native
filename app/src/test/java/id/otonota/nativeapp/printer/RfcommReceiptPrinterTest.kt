@@ -43,6 +43,22 @@ class RfcommReceiptPrinterTest {
     }
 
     @Test
+    fun `reprint preserves the original time and adds a new print stamp`() = runTest {
+        val transport = RecordingTransport()
+        val receipt = receipt(id = "reprint")
+        val reprintAt = LocalDateTime.of(2026, 3, 2, 16, 45)
+
+        val result = printer(transport).print(receipt, reprintAt)
+
+        assertEquals(PrintResult.Success, result)
+        assertArrayEquals(
+            EscPosReceiptBuilder.build(receipt, shopName, reprintAt),
+            transport.writes.single(),
+        )
+        assertEquals(LocalDateTime.of(2026, 3, 1, 9, 30), receipt.createdAt)
+    }
+
+    @Test
     fun `it retries after a failure and succeeds on the third attempt`() = runTest {
         val transport = RecordingTransport(
             listOf({ throw IOException("boom") }, { throw IOException("boom") }),
