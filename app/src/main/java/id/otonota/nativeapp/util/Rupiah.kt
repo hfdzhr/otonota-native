@@ -6,6 +6,9 @@ package id.otonota.nativeapp.util
  */
 object Rupiah {
 
+    /** Keeps ASCII digits from a typed rupiah amount, ignoring separators and other characters. */
+    fun digitsOnly(raw: String): String = raw.filter { it in '0'..'9' }
+
     fun format(amount: Long): String {
         val sign = if (amount < 0) "-" else ""
         val digits = if (amount == Long.MIN_VALUE) {

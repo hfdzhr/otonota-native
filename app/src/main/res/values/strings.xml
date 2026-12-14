@@ -34,6 +34,16 @@
     <string name="total_label">TOTAL</string>
     <string name="action_print">CETAK STRUK</string>
 
+    <!-- Success and change calculator -->
+    <string name="success_printed">STRUK TERCETAK</string>
+    <string name="success_printed_detail">Struk berhasil dicetak. Hitung Kembalian di bawah ini.</string>
+    <string name="success_total_label">TOTAL TAGIHAN</string>
+    <string name="success_received_label">Uang Diterima</string>
+    <string name="success_received_hint">Masukkan jumlah uang</string>
+    <string name="success_change_label">KEMBALIAN</string>
+    <string name="success_shortfall">Uang Diterima kurang dari Total Tagihan.</string>
+    <string name="success_new_transaction">TRANSAKSI BARU</string>
+
     <!-- Placeholders for tickets that are not implemented yet -->
     <string name="message_print_not_ready">Printer belum tersambung. Cetak struk menyusul di tahap berikutnya.</string>
     <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>

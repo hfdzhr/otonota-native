@@ -14,6 +14,13 @@ class RupiahTest {
     }
 
     @Test
+    fun `keeps only ascii digits in typed amounts`() {
+        assertEquals("100000", Rupiah.digitsOnly("Rp 100.000,-"))
+        assertEquals("", Rupiah.digitsOnly("Rp -"))
+        assertEquals("42", Rupiah.digitsOnly("٤4a2"))
+    }
+
+    @Test
     fun `formats negative amounts with a leading sign`() {
         assertEquals("-Rp 25.000", Rupiah.format(-25_000))
     }
