@@ -56,6 +56,7 @@ import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
 import id.otonota.nativeapp.store.DataStoreCatalogStore
+import id.otonota.nativeapp.store.DataStorePrinterStore
 import id.otonota.nativeapp.store.DataStoreShopProfileStore
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
@@ -85,15 +86,18 @@ data class CashierActions(
     val onPlateNumberChange: (String) -> Unit = {},
     val onBikeModelChange: (String) -> Unit = {},
     val onCustomerNameChange: (String) -> Unit = {},
+    val onOpenPrinterSettings: () -> Unit = {},
 )
 
 @Composable
 fun CashierRoute(
+    onOpenPrinterSettings: () -> Unit = {},
     // Move store assembly to OtoNotaApplication in #9.
     viewModel: CashierViewModel = viewModel(
         factory = CashierViewModel.factory(
             DataStoreCatalogStore(LocalContext.current.applicationContext),
             DataStoreShopProfileStore(LocalContext.current.applicationContext),
+            DataStorePrinterStore(LocalContext.current.applicationContext),
         ),
     ),
 ) {
@@ -107,6 +111,7 @@ fun CashierRoute(
             onPlateNumberChange = viewModel::updatePlateNumber,
             onBikeModelChange = viewModel::updateBikeModel,
             onCustomerNameChange = viewModel::updateCustomerName,
+            onOpenPrinterSettings = onOpenPrinterSettings,
         ),
     )
 }
@@ -120,7 +125,6 @@ fun CashierScreen(
     val scope = rememberCoroutineScope()
     val printNotReady = stringResource(R.string.message_print_not_ready)
     val historyNotReady = stringResource(R.string.message_history_not_ready)
-    val printerSettingsNotReady = stringResource(R.string.message_printer_settings_not_ready)
 
     fun showMessage(message: String) {
         scope.launch { snackbarHostState.showSnackbar(message) }
@@ -137,7 +141,7 @@ fun CashierScreen(
                 CashierTopBar(
                     shopName = state.shopName,
                     onHistory = { showMessage(historyNotReady) },
-                    onPrinterSettings = { showMessage(printerSettingsNotReady) },
+                    onPrinterSettings = actions.onOpenPrinterSettings,
                 )
             },
             bottomBar = {
@@ -160,7 +164,7 @@ fun CashierScreen(
                         state = state,
                         actions = actions,
                         onPrint = { showMessage(printNotReady) },
-                        onPrinterPillClick = { showMessage(printerSettingsNotReady) },
+                        onPrinterPillClick = actions.onOpenPrinterSettings,
                     )
                 } else {
                     CatalogPane(
@@ -168,7 +172,7 @@ fun CashierScreen(
                         actions = actions,
                         columns = 2,
                         includeReceipt = true,
-                        onPrinterPillClick = { showMessage(printerSettingsNotReady) },
+                        onPrinterPillClick = actions.onOpenPrinterSettings,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

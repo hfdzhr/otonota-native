@@ -1,9 +1,12 @@
 package id.otonota.nativeapp.ui.cashier
 
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PrinterStatus
+import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.store.CatalogStore
+import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +27,7 @@ class CashierViewModelTest {
     private val wash = CatalogItem("wash", "Cuci Motor", 15_000, ServiceCategory.WASH)
     private val catalogStore = FakeCatalogStore(listOf(oil, wash))
     private val shopProfileStore = FakeShopProfileStore(ShopProfile("Bengkel OtoNota"))
+    private val printerStore = FakePrinterStore()
 
     @Before
     fun setUp() {
@@ -35,7 +39,7 @@ class CashierViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = CashierViewModel(catalogStore, shopProfileStore)
+    private fun viewModel() = CashierViewModel(catalogStore, shopProfileStore, printerStore)
 
     @Test
     fun `catalog is loaded from the catalog store and updates with it`() {
@@ -114,6 +118,22 @@ class CashierViewModelTest {
         assertEquals("Honda Vario", viewModel.uiState.value.bikeModel)
     }
 
+    @Test
+    fun `saved printer updates pill status to selected and null reverts to not selected`() {
+        val viewModel = viewModel()
+        assertEquals(PrinterStatus.NOT_SELECTED, viewModel.uiState.value.printerStatus)
+
+        printerStore.current.value = SavedPrinter("Xantri BT-58D", "00:11:22:33:44:55")
+
+        assertEquals("Xantri BT-58D", viewModel.uiState.value.printerName)
+        assertEquals(PrinterStatus.SELECTED, viewModel.uiState.value.printerStatus)
+
+        printerStore.current.value = null
+
+        assertEquals(null, viewModel.uiState.value.printerName)
+        assertEquals(PrinterStatus.NOT_SELECTED, viewModel.uiState.value.printerStatus)
+    }
+
     private class FakeCatalogStore(initial: List<CatalogItem>) : CatalogStore {
         val items = MutableStateFlow(initial)
         override val catalog = items
@@ -129,6 +149,15 @@ class CashierViewModelTest {
 
         override suspend fun save(profile: ShopProfile) {
             current.value = profile
+        }
+    }
+
+    private class FakePrinterStore(initial: SavedPrinter? = null) : PrinterStore {
+        val current = MutableStateFlow(initial)
+        override val savedPrinter = current
+
+        override suspend fun save(printer: SavedPrinter) {
+            current.value = printer
         }
     }
 }

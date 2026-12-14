@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
 import id.otonota.nativeapp.store.CatalogStore
+import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import id.otonota.nativeapp.util.PlateNumberFormatter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 class CashierViewModel(
     catalogStore: CatalogStore,
     shopProfileStore: ShopProfileStore,
+    printerStore: PrinterStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CashierUiState())
@@ -37,17 +39,23 @@ class CashierViewModel(
                 _uiState.update { it.copy(shopName = profile.shopName) }
             }
         }
+        viewModelScope.launch {
+            printerStore.savedPrinter.collect { printer ->
+                _uiState.update { it.copy(printerName = printer?.name) }
+            }
+        }
     }
 
     companion object {
         fun factory(
             catalogStore: CatalogStore,
             shopProfileStore: ShopProfileStore,
+            printerStore: PrinterStore,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 require(modelClass.isAssignableFrom(CashierViewModel::class.java))
                 @Suppress("UNCHECKED_CAST")
-                return CashierViewModel(catalogStore, shopProfileStore) as T
+                return CashierViewModel(catalogStore, shopProfileStore, printerStore) as T
             }
         }
     }

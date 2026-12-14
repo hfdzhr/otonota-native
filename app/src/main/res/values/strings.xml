@@ -5,6 +5,7 @@
     <!-- App bar -->
     <string name="action_history">Riwayat</string>
     <string name="action_printer_settings">Pengaturan printer</string>
+    <string name="action_back">Kembali</string>
 
     <!-- Printer status pill -->
     <string name="printer_default_name">Printer</string>
@@ -47,7 +48,24 @@
     <!-- Placeholders for tickets that are not implemented yet -->
     <string name="message_print_not_ready">Printer belum tersambung. Cetak struk menyusul di tahap berikutnya.</string>
     <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>
-    <string name="message_printer_settings_not_ready">Pengaturan printer menyusul di tahap berikutnya.</string>
+
+    <!-- Printer settings -->
+    <string name="printer_settings_title">Pengaturan Printer</string>
+    <string name="printer_saved_section">PRINTER TERSIMPAN</string>
+    <string name="printer_saved_none">Belum ada printer dipilih</string>
+    <string name="printer_saved_status_note">Dipilih sebagai tujuan cetak</string>
+    <string name="printer_paired_section">PERANGKAT TERPASANG</string>
+    <string name="printer_refresh">MUAT ULANG</string>
+    <string name="printer_permission_title">Izin Bluetooth diperlukan</string>
+    <string name="printer_permission_body">OtoNota butuh izin Bluetooth untuk membaca daftar printer yang sudah dipasangkan di HP.</string>
+    <string name="printer_grant_permission">IZINKAN BLUETOOTH</string>
+    <string name="printer_open_app_settings">BUKA PENGATURAN</string>
+    <string name="printer_bluetooth_unavailable">Perangkat ini tidak mendukung Bluetooth.</string>
+    <string name="printer_bluetooth_disabled_title">Bluetooth belum aktif</string>
+    <string name="printer_bluetooth_disabled_body">Aktifkan Bluetooth di pengaturan HP, lalu ketuk MUAT ULANG.</string>
+    <string name="printer_paired_empty_title">Belum ada printer terpasang</string>
+    <string name="printer_paired_empty_body">Pasangkan printer thermal lewat Pengaturan Bluetooth HP terlebih dahulu, lalu ketuk MUAT ULANG.</string>
+    <string name="printer_selected_badge">DIPILIH</string>
 
     <!-- Printer and Bluetooth permission errors -->
     <string name="printer_not_selected">Printer belum dipilih. Silakan pilih printer di Pengaturan.</string>

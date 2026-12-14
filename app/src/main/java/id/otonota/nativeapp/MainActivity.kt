@@ -10,6 +10,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.otonota.nativeapp.ui.cashier.CashierRoute
+import id.otonota.nativeapp.ui.settings.PrinterSettingsRoute
+import id.otonota.nativeapp.ui.splash.SplashRoute
 import id.otonota.nativeapp.ui.success.SuccessRoute
 import id.otonota.nativeapp.ui.success.parseSuccessTotal
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
@@ -21,9 +23,34 @@ class MainActivity : ComponentActivity() {
         setContent {
             OtoNotaTheme {
                 val navController = rememberNavController()
-                NavHost(navController = navController, startDestination = "cashier") {
+                NavHost(navController = navController, startDestination = "splash") {
+                    composable("splash") {
+                        SplashRoute(
+                            onFinished = {
+                                navController.navigate("cashier") {
+                                    popUpTo("splash") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                        )
+                    }
                     composable("cashier") {
-                        CashierRoute()
+                        CashierRoute(
+                            onOpenPrinterSettings = {
+                                navController.navigate("printer_settings") {
+                                    launchSingleTop = true
+                                }
+                            },
+                        )
+                    }
+                    composable("printer_settings") {
+                        PrinterSettingsRoute(
+                            onBack = {
+                                if (navController.currentDestination?.route == "printer_settings") {
+                                    navController.popBackStack()
+                                }
+                            },
+                        )
                     }
                     composable(
                         route = "success?total={total}",

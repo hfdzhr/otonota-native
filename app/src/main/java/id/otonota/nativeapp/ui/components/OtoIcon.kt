@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
  * stroke weight is fixed rather than font-dependent.
  */
 enum class OtoGlyph {
+    ArrowBack,
+    Check,
     ChevronRight,
     Plus,
     Minus,
@@ -57,6 +59,17 @@ fun OtoIcon(
         val cy = h / 2f
 
         when (glyph) {
+            OtoGlyph.ArrowBack -> {
+                drawLine(tint, Offset(w * 0.72f, cy), Offset(w * 0.28f, cy), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.48f, h * 0.28f), Offset(w * 0.28f, cy), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.28f, cy), Offset(w * 0.48f, h * 0.72f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Check -> {
+                drawLine(tint, Offset(w * 0.22f, h * 0.52f), Offset(w * 0.42f, h * 0.72f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.42f, h * 0.72f), Offset(w * 0.78f, h * 0.30f), sw, StrokeCap.Round)
+            }
+
             OtoGlyph.ChevronRight -> {
                 drawLine(tint, Offset(w * 0.40f, h * 0.26f), Offset(w * 0.62f, cy), sw, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.62f, cy), Offset(w * 0.40f, h * 0.74f), sw, StrokeCap.Round)
