@@ -14,13 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,7 +57,26 @@ fun OtoTextField(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     imeAction: ImeAction = ImeAction.Next,
     enabled: Boolean = true,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
 ) {
+    val fieldState = rememberTextFieldState(initialText = value)
+    val onTextChange by rememberUpdatedState(onValueChange)
+
+    // User edits remain in the same editing state, including selection and IME
+    // composition. Only an actual external change replaces that state.
+    LaunchedEffect(value) {
+        if (fieldState.text.toString() != value) {
+            fieldState.edit {
+                replace(0, length, value)
+                selection = TextRange(value.length)
+            }
+        }
+    }
+    LaunchedEffect(fieldState) {
+        snapshotFlow { fieldState.text.toString() }.collect { onTextChange(it) }
+    }
+
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val shape = RoundedCornerShape(16.dp)
@@ -61,17 +88,12 @@ fun OtoTextField(
             color = InkMuted,
         )
         Spacer(Modifier.height(6.dp))
-        // The callback overload is deprecated in favour of a TextFieldState, but
-        // the field is driven by a unidirectional String in the ViewModel (the
-        // plate number is rewritten as the cashier types), and a TextFieldState
-        // would need a two-way sync that fights that formatting. Revisit when the
-        // ViewModel owns a TextFieldState directly.
-        @Suppress("DEPRECATION")
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = fieldState,
+            inputTransformation = inputTransformation,
+            outputTransformation = outputTransformation,
             enabled = enabled,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = OtoType.Body.copy(color = Ink),
             cursorBrush = SolidColor(Ink),
             interactionSource = interactionSource,
@@ -81,7 +103,7 @@ fun OtoTextField(
                 imeAction = imeAction,
             ),
             modifier = Modifier.fillMaxWidth(),
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -95,7 +117,7 @@ fun OtoTextField(
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (value.isEmpty() && placeholder.isNotEmpty()) {
+                    if (fieldState.text.isEmpty() && placeholder.isNotEmpty()) {
                         Text(
                             text = placeholder,
                             style = OtoType.Body.copy(fontWeight = FontWeight.SemiBold),

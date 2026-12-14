@@ -300,10 +300,12 @@ private fun VehicleInfoCard(
         )
         Spacer(Modifier.height(12.dp))
         OtoTextField(
-            value = state.plateNumber,
+            value = state.plateNumber.replace(" ", ""),
             onValueChange = actions.onPlateNumberChange,
             label = stringResource(R.string.field_plate),
             placeholder = stringResource(R.string.field_plate_hint),
+            inputTransformation = PlateNumberInputTransformation,
+            outputTransformation = PlateNumberOutputTransformation,
         )
         Spacer(Modifier.height(12.dp))
         OtoTextField(
