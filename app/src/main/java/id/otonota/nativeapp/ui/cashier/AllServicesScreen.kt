@@ -42,7 +42,6 @@ import id.otonota.nativeapp.store.DefaultCatalog
 import id.otonota.nativeapp.ui.components.CatalogListRow
 import id.otonota.nativeapp.ui.components.CouponCard
 import id.otonota.nativeapp.ui.components.CouponEmptyHint
-import id.otonota.nativeapp.ui.components.HairlineRule
 import id.otonota.nativeapp.ui.components.OtoActionStripButton
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
@@ -54,11 +53,12 @@ import id.otonota.nativeapp.ui.components.SecondaryTopBar
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.Carbon
 import id.otonota.nativeapp.ui.theme.Ground
-import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 import id.otonota.nativeapp.util.Rupiah
 
 @Composable
@@ -199,7 +199,12 @@ private fun AllServicesTools(
     onSearchChange: (String) -> Unit,
     onCreateEntry: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().background(Paper)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .otoShadow(elevation = 2.dp)
+            .background(Paper),
+    ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -219,7 +224,8 @@ private fun AllServicesTools(
                             onClick = { onSearchChange("") },
                             size = 48.dp,
                             tint = InkMuted,
-                            border = null,
+                            background = Paper,
+                            elevation = 0.dp,
                         )
                     }
                 } else {
@@ -230,9 +236,10 @@ private fun AllServicesTools(
                 label = stringResource(R.string.all_services_create_entry),
                 glyph = OtoGlyph.Plus,
                 onClick = onCreateEntry,
+                background = SupportWash,
+                elevation = 1.dp,
             )
         }
-        HairlineRule(color = Hairline)
     }
 }
 
@@ -246,6 +253,7 @@ private fun AllServicesFooter(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .otoShadow(elevation = 6.dp)
             .background(Paper),
     ) {
         Box(

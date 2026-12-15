@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.ui.theme.Carbon
 import id.otonota.nativeapp.ui.theme.CarbonCopy
-import id.otonota.nativeapp.ui.theme.CarbonCopyEdge
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Support
@@ -34,7 +33,7 @@ fun ReceiptSheetCard(
 ) {
     Column(modifier) {
         PerforationRule(modifier = Modifier.padding(horizontal = 2.dp))
-        CouponCard(background = CarbonCopy, borderColor = CarbonCopyEdge) {
+        CouponCard(background = CarbonCopy) {
             CouponHead(
                 title = stringResource(R.string.receipt_header),
                 number = "03",

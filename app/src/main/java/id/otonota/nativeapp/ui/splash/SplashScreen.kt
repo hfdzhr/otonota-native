@@ -1,7 +1,6 @@
 package id.otonota.nativeapp.ui.splash
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +25,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.R
-import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.BrandDeep
+import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.otoShadow
 
 /**
  * The opening mark on white paper stock, matching the white app bar of the
@@ -70,8 +70,9 @@ fun SplashScreen() {
             Box(
                 modifier = Modifier
                     .size(64.dp)
+                    .otoShadow(shape = markShape, elevation = 3.dp)
                     .clip(markShape)
-                    .border(1.5.dp, Brand, markShape),
+                    .background(BrandWash, markShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

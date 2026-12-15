@@ -34,7 +34,8 @@ import id.otonota.nativeapp.ui.theme.SupportWash
  * It has exactly two states, derived from the saved printer name — the app holds
  * no socket between prints, so it can never claim the printer is connected
  * (ADR-0001). When a printer is chosen the line stays quiet white with an orange
- * printer glyph; when none is chosen it becomes a white strip with a red border.
+ * printer glyph; when none is chosen it becomes a white strip with a red
+ * bottom accent.
  */
 @Composable
 fun PrinterStatusBar(

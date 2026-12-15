@@ -1,7 +1,6 @@
 package id.otonota.nativeapp.ui.cashier
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,8 +82,8 @@ import id.otonota.nativeapp.ui.components.PrinterStatusBar
 import id.otonota.nativeapp.ui.components.ReceiptSheetCard
 import id.otonota.nativeapp.ui.components.SectionLabel
 import id.otonota.nativeapp.ui.components.ServicePickCard
-import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.BrandDeep
+import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Carbon
 import id.otonota.nativeapp.ui.theme.Ground
 import id.otonota.nativeapp.ui.theme.Hairline
@@ -94,6 +93,7 @@ import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 import id.otonota.nativeapp.util.Rupiah
 import kotlinx.coroutines.launch
 
@@ -456,6 +456,7 @@ private fun CashierHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .otoShadow(elevation = 3.dp)
             .background(Paper)
             .statusBarsPadding(),
     ) {
@@ -499,7 +500,7 @@ private fun CashierHeader(
     }
 }
 
-/** The monogram: text, not a logo file, framed in brand orange. */
+/** The monogram: text, not a logo file, tinted in brand orange wash. */
 @Composable
 private fun ShopMark() {
     val appName = stringResource(R.string.app_name)
@@ -507,8 +508,9 @@ private fun ShopMark() {
     Box(
         modifier = Modifier
             .size(29.dp)
+            .otoShadow(shape = shape, elevation = 1.5.dp)
             .clip(shape)
-            .border(1.5.dp, Brand, shape)
+            .background(BrandWash, shape)
             .semantics { contentDescription = appName },
         contentAlignment = Alignment.Center,
     ) {
@@ -541,9 +543,9 @@ private fun HeaderTab(
         Box(
             modifier = Modifier
                 .size(44.dp)
+                .otoShadow(shape = innerShape, elevation = 1.5.dp)
                 .clip(innerShape)
-                .background(Paper, innerShape)
-                .border(1.dp, SupportWash, innerShape),
+                .background(Paper, innerShape),
             contentAlignment = Alignment.Center,
         ) {
             OtoIcon(
@@ -715,6 +717,7 @@ private fun TotalBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .otoShadow(elevation = 6.dp)
             .background(Paper),
     ) {
         Box(

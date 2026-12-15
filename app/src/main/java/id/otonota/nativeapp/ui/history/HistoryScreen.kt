@@ -53,7 +53,6 @@ import id.otonota.nativeapp.ui.components.SectionLabel
 import id.otonota.nativeapp.ui.print.messageRes
 import id.otonota.nativeapp.ui.theme.Carbon
 import id.otonota.nativeapp.ui.theme.CarbonCopy
-import id.otonota.nativeapp.ui.theme.CarbonCopyEdge
 import id.otonota.nativeapp.ui.theme.Ground
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
@@ -277,7 +276,7 @@ private fun MonthSelector(
  */
 @Composable
 private fun MonthlySummary(total: Long, count: Int) {
-    CouponCard(background = CarbonCopy, borderColor = CarbonCopyEdge) {
+    CouponCard(background = CarbonCopy) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

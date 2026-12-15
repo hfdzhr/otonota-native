@@ -31,10 +31,11 @@ import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 
 /**
  * Shared white app bar for secondary screens (Semua layanan, Atur pilihan,
- * Riwayat struk, Pengaturan) with a 48dp back button and bottom divider rule.
+ * Riwayat struk, Pengaturan) with a 48dp back button and soft elevation shadow.
  */
 @Composable
 fun SecondaryTopBar(
@@ -48,6 +49,7 @@ fun SecondaryTopBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .otoShadow(elevation = 3.dp)
             .background(Paper)
             .statusBarsPadding(),
     ) {

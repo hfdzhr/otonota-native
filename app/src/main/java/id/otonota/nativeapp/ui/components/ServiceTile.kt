@@ -1,7 +1,6 @@
 package id.otonota.nativeapp.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,12 +37,13 @@ import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Carbon
-import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.StampRed
+import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 import id.otonota.nativeapp.util.Rupiah
 
 /**
@@ -105,9 +105,9 @@ fun ServiceQuantityControls(
             modifier = modifier
                 .then(if (fullWidthAddButton) Modifier.fillMaxWidth() else Modifier.widthIn(min = 130.dp))
                 .heightIn(min = 48.dp)
+                .otoShadow(shape = addShape, elevation = 1.dp)
                 .clip(addShape)
                 .background(BrandWash, addShape)
-                .border(1.dp, BrandDeep, addShape)
                 .semantics { contentDescription = addDesc }
                 .clickable {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -145,8 +145,7 @@ fun ServiceQuantityControls(
                 onClick = onDecrement,
                 size = 48.dp,
                 tint = Ink,
-                background = Paper,
-                border = Hairline,
+                background = SupportWash,
             )
             Text(
                 text = quantity.toString(),
@@ -164,7 +163,6 @@ fun ServiceQuantityControls(
                 size = 48.dp,
                 tint = BrandDeep,
                 background = BrandWash,
-                border = BrandDeep,
             )
         }
     }
@@ -190,9 +188,9 @@ fun ServicePickCard(
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
+            .otoShadow(shape = shape, elevation = if (selected) 4.dp else 2.dp)
             .clip(shape)
             .background(Paper, shape)
-            .border(1.dp, if (selected) BrandDeep else Hairline, shape)
             .padding(12.dp),
     ) {
         CategoryIconBox(category = item.category, size = 44.dp)
@@ -301,9 +299,9 @@ fun CatalogListRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .otoShadow(shape = shape, elevation = if (selected && !isManaging) 4.dp else 2.dp)
             .clip(shape)
             .background(Paper, shape)
-            .border(1.dp, if (selected && !isManaging) BrandDeep else Hairline, shape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

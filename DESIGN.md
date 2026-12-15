@@ -87,7 +87,7 @@ components:
     rounded: "{rounded.stock}"
     height: "56dp"
   button-outlined:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "{colors.support-wash}"
     textColor: "{colors.ink}"
     rounded: "{rounded.stock}"
     height: "52dp"
@@ -104,19 +104,19 @@ The counter's paperwork is the interface. OtoNota behaves like a clean white sal
 The visual redesign keeps the product's Indonesian language and motorcycle-repair vocabulary. Instrument Sans speaks to people; a system monospace measures plates, prices, timestamps, and receipt rows.
 
 **Key Characteristics:**
-- White app bar and white ticket stock on cool grey ground (`#EDEEF0`), separated by fine rules rather than shadows.
-- Brand orange (`#F08131`) marks the `ON` emblem; deep orange (`#98420C`) carries coupon number tabs, focus rules, selected card borders, and primary commitment buttons (`Cetak struk`, `Selesai`); carbon purple (`#403B48` on `#E1DFE6`) marks figures destined for paper; danger red (`#A72C2C`) marks destructive actions or a blocking printer warning.
+- White app bar and borderless white ticket stock on cool grey ground (`#EDEEF0`), separated by subtle shadows (`otoShadow`) and internal rules rather than box borders.
+- Brand orange wash (`#FFF0E3`) tints the `ON` emblem, category icons, and `Tambah` / `+` controls; deep orange (`#98420C`) carries coupon number tabs, focus rules, and primary commitment buttons (`Cetak struk`, `Selesai`); carbon purple (`#403B48` on `#E1DFE6`) marks figures destined for paper; danger red (`#A72C2C`) marks destructive actions or a blocking printer warning.
 - Numbered coupon heads show the cashier flow; `///` introduces supporting sections on other screens.
 - Tap targets are at least 48dp; primary actions are 56dp.
 
 ## Colors
 
 ### Primary
-- **Brand orange & deep orange** (`colors.brand` `#F08131`, `colors.brand-deep` `#98420C`, `colors.brand-wash` `#FFF0E3`): `brand` frames the `ON` monogram; `brand-deep` holds white text cleanly for coupon number tabs, `Cetak struk`, `Selesai`, focus rules, and active borders; `brand-wash` fills category icon badges and `Tambah` / `+` controls.
+- **Brand orange & deep orange** (`colors.brand` `#F08131`, `colors.brand-deep` `#98420C`, `colors.brand-wash` `#FFF0E3`): `brand` is the signature orange accent; `brand-deep` holds white text cleanly for coupon number tabs, `Cetak struk`, `Selesai`, and focus rules; `brand-wash` fills the `ON` monogram, category icon badges, and `Tambah` / `+` controls.
 
 ### Secondary
 - **Carbon ink** (`colors.carbon` `#403B48`): Monetary figures and the text of the carbon copy.
-- **Carbon copy** (`colors.carbon-copy` `#E1DFE6`): Receipt preview and monthly total, never a generic card background. `support` (`#A9AAAE`) outlines the stock, its `03` tab, and its perforation.
+- **Carbon copy** (`colors.carbon-copy` `#E1DFE6`): Receipt preview and monthly total, never a generic card background. `support` (`#A9AAAE`) styles the `03` tab and dashed receipt perforations.
 
 ### Tertiary
 - **Danger red** (`colors.danger` `#A72C2C`): Destructive delete confirmations and a printer warning that blocks printing.
@@ -152,9 +152,9 @@ Outer horizontal inset is 12dp, coupon gap 10dp, and common coupon padding 12–
 
 ## Elevation & Depth
 
-The system is flat. No coupon shadow and no decorative material simulation: paper, lilac copy stock, 1dp hairlines and a 2dp navy action-bar rule establish the reading layers. The short pressed scale on `OtoButton`, with haptic feedback, signals action without a floating card effect.
+Surfaces are borderless and lifted gently with `otoShadow`: 1dp–1.5dp on compact chips, monograms, and icon/strip buttons, 2dp on resting coupons/cards/strip actions (4dp when selected), 3dp on top bars, 6dp on bottom action bars (alongside the 2dp deep-orange top accent rule), and 8dp on modal dialogs. No outer box borders are drawn around cards, coupons, or buttons; internal 1dp hairlines and dashed receipt perforations handle inner structure. The short pressed scale on `OtoButton`, with haptic feedback, reinforces tactile action.
 
-**The Stock Rule.** Prefer a single outlined coupon over cards nested inside cards. Use a dashed perforation only to mark a separable receipt or coupon edge, not every divider.
+**The Stock Rule.** Prefer a single borderless shadowed coupon over bordered boxes or cards nested inside cards. Use a dashed perforation only to mark a separable receipt edge, not every divider.
 
 ## Shapes
 
@@ -162,12 +162,12 @@ Coupon, explicit dialog, and square stepper corners are 4dp; smaller stamp marks
 
 ## Components
 
-- **`CouponCard` / `CouponHead`:** White bordered stock with an optional numbered `brand-deep` tab (or `support` tab on Struk) and short title. `SectionLabel` uses a `brand-deep` `///` for unnumbered supporting sections.
+- **`CouponCard` / `CouponHead`:** Borderless white stock lifted with `otoShadow`, with an optional numbered `brand-deep` tab (or `support` tab on Struk) and short title. `SectionLabel` uses a `brand-deep` `///` for unnumbered supporting sections.
 - **`ReceiptSheetCard`:** Carbon-copy stock with perforations above and below, a `support` head, item count, and monospaced text from `EscPosReceiptBuilder.previewText`. It previews text layout, not the physical Bluetooth output.
 - **`ServicePickCard` & `CatalogListRow`:** `ServicePickCard` displays up to 6 curated `Pilihan Kasir` in a 2-column grid with icon, full untruncated name, unit price, and explicit `Tambah` or `− / qty / +` controls (tapping name or price never adds). `CatalogListRow` displays the full catalog in `Semua layanan` (with optional search and `Buat entri baru`) and any extra selected items. Both support “Ubah harga” for per-receipt price overrides.
 - **`OtoTextField`:** Always-visible uppercase micro-label, ruled value area and `brand-deep` focus rule. The editable area is at least 48dp tall; plates and monetary input use the monospace voice.
-- **`OtoButton`:** `brand-deep` for printing or completing selection (`Cetak struk`, `Selesai`), `danger` for destructive deletion, `ink` for ordinary primary actions (`Simpan`, `Transaksi baru`), white outlined (`ink` border) for secondary actions, and quiet for tertiary actions. Press feedback is a restrained scale and haptic tick; disabled state is visibly muted.
-- **`PrinterStatusBar`:** A quiet white line with an orange printer glyph when a printer is selected; a white red-bordered attention strip when none is selected. Both navigate to printer settings.
+- **`OtoButton`:** `brand-deep` for printing or completing selection (`Cetak struk`, `Selesai`), `danger` for destructive deletion, `ink` for ordinary primary actions (`Simpan`, `Transaksi baru`), soft `support-wash` fill for secondary actions (`Outlined`), and white `paper` for tertiary (`Quiet`) actions, all borderless with soft `otoShadow`. Press feedback is a restrained scale and haptic tick; disabled state is visibly muted.
+- **`PrinterStatusBar`:** A quiet white line with an orange printer glyph when a printer is selected; a white red-accented attention strip when none is selected. Both navigate to printer settings.
 
 ## Do's and Don'ts
 

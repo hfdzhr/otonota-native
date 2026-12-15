@@ -2,7 +2,6 @@ package id.otonota.nativeapp.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -37,13 +36,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.otonota.nativeapp.ui.theme.BrandDeep
-import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.HairlineSoft
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.StampRed
+import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 
 /** Button roles matching the Brand Orange preview system. */
 enum class OtoButtonStyle {
@@ -56,7 +56,7 @@ enum class OtoButtonStyle {
     /** Structural commitment that is not the stamp: Simpan, Transaksi baru. */
     Primary,
 
-    /** Secondary action on white stock: Batal, Cetak ulang, Tampilkan/Lepas. */
+    /** Secondary action on soft neutral fill: Batal, Cetak ulang, Tampilkan/Lepas. */
     Outlined,
 
     /** Tertiary action that must stay quiet. */
@@ -95,21 +95,16 @@ fun OtoButton(
         OtoButtonStyle.Stamp -> BrandDeep
         OtoButtonStyle.Danger -> StampRed
         OtoButtonStyle.Primary -> Ink
-        OtoButtonStyle.Outlined, OtoButtonStyle.Quiet -> Paper
+        OtoButtonStyle.Outlined -> SupportWash
+        OtoButtonStyle.Quiet -> Paper
     }
     val content = when (style) {
         OtoButtonStyle.Stamp, OtoButtonStyle.Danger, OtoButtonStyle.Primary -> Paper
-        OtoButtonStyle.Outlined -> Ink
-        OtoButtonStyle.Quiet -> Ink
-    }
-    val border = when (style) {
-        OtoButtonStyle.Stamp, OtoButtonStyle.Danger, OtoButtonStyle.Primary -> null
-        OtoButtonStyle.Outlined -> Ink
-        OtoButtonStyle.Quiet -> Hairline
+        OtoButtonStyle.Outlined, OtoButtonStyle.Quiet -> Ink
     }
 
     val disabledFill = when (style) {
-        OtoButtonStyle.Outlined, OtoButtonStyle.Quiet -> Paper
+        OtoButtonStyle.Quiet -> Paper
         else -> HairlineSoft
     }
     val disabledContent = InkMuted.copy(alpha = 0.7f)
@@ -122,15 +117,9 @@ fun OtoButton(
                 scaleX = scale
                 scaleY = scale
             }
+            .otoShadow(shape = shape, elevation = if (enabled) 2.dp else 0.dp)
             .clip(shape)
             .background(if (enabled) fill else disabledFill, shape)
-            .then(
-                if (border != null && enabled) {
-                    Modifier.border(1.5.dp, border, shape)
-                } else {
-                    Modifier
-                },
-            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -213,8 +202,8 @@ fun OtoIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     tint: Color = Ink,
-    background: Color = Paper,
-    border: Color? = Hairline,
+    background: Color = SupportWash,
+    elevation: Dp = 1.5.dp,
     enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -222,11 +211,9 @@ fun OtoIconButton(
     Box(
         modifier = modifier
             .size(size)
+            .otoShadow(shape = shape, elevation = if (enabled) elevation else 0.dp)
             .clip(shape)
             .background(background, shape)
-            .then(
-                if (border != null) Modifier.border(1.5.dp, border, shape) else Modifier,
-            )
             .semantics { this.contentDescription = contentDescription }
             .clickable(enabled = enabled) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -244,8 +231,8 @@ fun OtoIconButton(
 }
 
 /**
- * Full-width outlined strip button for secondary navigation/creation actions
- * ("Semua layanan", "Buat entri baru").
+ * Full-width strip button for secondary navigation/creation actions
+ * ("Semua layanan", "Buat entri baru"), without box borders.
  */
 @Composable
 fun OtoActionStripButton(
@@ -253,6 +240,8 @@ fun OtoActionStripButton(
     glyph: OtoGlyph,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    background: Color = Paper,
+    elevation: Dp = 2.dp,
 ) {
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(6.dp)
@@ -260,9 +249,9 @@ fun OtoActionStripButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
+            .otoShadow(shape = shape, elevation = elevation)
             .clip(shape)
-            .background(Paper, shape)
-            .border(1.dp, Hairline, shape)
+            .background(background, shape)
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()

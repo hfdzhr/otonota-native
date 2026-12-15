@@ -1,7 +1,6 @@
 package id.otonota.nativeapp.ui.cashier
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +38,6 @@ import id.otonota.nativeapp.store.DefaultCatalog
 import id.otonota.nativeapp.ui.components.CatalogItemHeader
 import id.otonota.nativeapp.ui.components.CouponCard
 import id.otonota.nativeapp.ui.components.CouponEmptyHint
-import id.otonota.nativeapp.ui.components.HairlineRule
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
@@ -48,13 +46,13 @@ import id.otonota.nativeapp.ui.components.OtoTextButton
 import id.otonota.nativeapp.ui.components.SecondaryTopBar
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.Ground
-import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.StampRed
+import id.otonota.nativeapp.ui.theme.otoShadow
 
 @Composable
 fun CashierPicksRoute(
@@ -145,7 +143,12 @@ fun CashierPicksScreen(
 
 @Composable
 private fun PicksToolsPanel(picksCount: Int) {
-    Column(modifier = Modifier.fillMaxWidth().background(Paper)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .otoShadow(elevation = 2.dp)
+            .background(Paper),
+    ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -165,7 +168,6 @@ private fun PicksToolsPanel(picksCount: Int) {
                 color = InkMuted,
             )
         }
-        HairlineRule(color = Hairline)
     }
 }
 
@@ -185,9 +187,9 @@ private fun CashierPickManageRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .otoShadow(shape = shape, elevation = if (pinned) 4.dp else 2.dp)
             .clip(shape)
             .background(Paper, shape)
-            .border(1.dp, if (pinned) BrandDeep else Hairline, shape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -252,6 +254,7 @@ private fun CashierPicksFooter(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .otoShadow(elevation = 6.dp)
             .background(Paper),
     ) {
         Box(

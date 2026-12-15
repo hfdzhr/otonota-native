@@ -5,6 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // No dynamicColorScheme on purpose: the coupon stock is a fixed visual anchor
@@ -54,4 +59,23 @@ fun OtoNotaTheme(content: @Composable () -> Unit) {
         shapes = OtoNotaShapes,
         content = content,
     )
+}
+
+/**
+ * Shared soft surface shadow used in place of box borders across coupons,
+ * cards, bars, and elevated controls.
+ */
+fun Modifier.otoShadow(
+    shape: Shape = RectangleShape,
+    elevation: Dp = 2.dp,
+): Modifier = if (elevation > 0.dp) {
+    shadow(
+        elevation = elevation,
+        shape = shape,
+        clip = false,
+        ambientColor = Ink.copy(alpha = 0.08f),
+        spotColor = Ink.copy(alpha = 0.16f),
+    )
+} else {
+    this
 }

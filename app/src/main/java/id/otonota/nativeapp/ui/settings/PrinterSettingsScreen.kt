@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,15 +67,16 @@ import id.otonota.nativeapp.ui.components.OtoTextButton
 import id.otonota.nativeapp.ui.components.OtoTextField
 import id.otonota.nativeapp.ui.components.SecondaryTopBar
 import id.otonota.nativeapp.ui.components.SectionLabel
+import id.otonota.nativeapp.ui.components.StateStamp
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Ground
-import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.otoShadow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -452,9 +452,9 @@ private fun PairedDeviceRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
+            .otoShadow(shape = shape, elevation = if (selected) 3.dp else 2.dp)
             .clip(shape)
             .background(if (selected) BrandWash else Paper, shape)
-            .border(1.dp, if (selected) BrandDeep else Hairline, shape)
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
@@ -490,14 +490,10 @@ private fun PairedDeviceRow(
         }
         if (selected) {
             Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.printer_selected_badge).uppercase(),
-                style = OtoType.Stamp,
-                color = BrandDeep,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(3.dp))
-                    .border(1.5.dp, BrandDeep, RoundedCornerShape(3.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            StateStamp(
+                text = stringResource(R.string.printer_selected_badge),
+                color = Paper,
+                background = BrandDeep,
             )
         }
     }

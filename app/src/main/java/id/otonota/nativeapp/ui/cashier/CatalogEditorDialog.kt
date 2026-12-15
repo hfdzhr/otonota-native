@@ -2,7 +2,6 @@ package id.otonota.nativeapp.ui.cashier
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,14 +45,14 @@ import id.otonota.nativeapp.ui.components.OtoTextField
 import id.otonota.nativeapp.ui.components.categoryGlyph
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.BrandWash
-import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
-import id.otonota.nativeapp.ui.theme.StampRed
 import id.otonota.nativeapp.ui.theme.StampRedDeep
 import id.otonota.nativeapp.ui.theme.StampRedWash
+import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 import id.otonota.nativeapp.util.Rupiah
 
 private val CatalogNameInputTransformation = InputTransformation {
@@ -77,9 +76,8 @@ private fun TextFieldBuffer.replaceWith(target: String) {
 }
 
 /**
- * Add or edit one service. The dialog is a leaf of ticket stock, not a floating
- * card: 4dp corners, hairline border, no shadow, and the same ruled fields the
- * cashier screen uses.
+ * Add or edit one service. The dialog is a borderless leaf of ticket stock
+ * lifted with a soft shadow, using the same ruled fields as the cashier screen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -99,10 +97,10 @@ internal fun CatalogEditorDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .otoShadow(shape = shape, elevation = 8.dp)
                 .clip(shape)
                 .background(Paper, shape)
-                .border(1.dp, Hairline, shape)
                 .padding(20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -123,7 +121,6 @@ internal fun CatalogEditorDialog(
                         .fillMaxWidth()
                         .clip(errorShape)
                         .background(StampRedWash, errorShape)
-                        .border(1.5.dp, StampRed, errorShape)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -235,9 +232,9 @@ private fun CategoryChip(
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
+            .otoShadow(shape = shape, elevation = 1.dp)
             .clip(shape)
-            .background(if (selected) BrandWash else Paper, shape)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) BrandDeep else Hairline, shape)
+            .background(if (selected) BrandWash else SupportWash, shape)
             .clickable(enabled = enabled) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()

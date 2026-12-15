@@ -2,7 +2,6 @@ package id.otonota.nativeapp.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,27 +29,29 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.ui.theme.BrandDeep
+import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.otoShadow
 
-/** Ticket stock: white, hairline border, 4dp corners, no shadow. */
+/** Ticket stock: white, 4dp corners, soft shadow with no border. */
 @Composable
 fun CouponCard(
     modifier: Modifier = Modifier,
     background: Color = Paper,
-    borderColor: Color = Hairline,
+    elevation: Dp = 2.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(4.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .otoShadow(shape = shape, elevation = elevation)
             .clip(shape)
-            .background(background, shape)
-            .border(1.dp, borderColor, shape),
+            .background(background, shape),
         content = content,
     )
 }
@@ -115,12 +116,13 @@ fun CouponHead(
     }
 }
 
-/** A rubber stamp pressed onto the coupon: bordered, tracked, slightly askew. */
+/** A rubber stamp pressed onto the coupon: tinted, tracked, slightly askew. */
 @Composable
 fun StateStamp(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = BrandDeep,
+    background: Color = BrandWash,
     rotated: Boolean = false,
 ) {
     val shape = RoundedCornerShape(3.dp)
@@ -128,8 +130,8 @@ fun StateStamp(
         modifier = modifier
             .then(if (rotated) Modifier.rotate(-2f) else Modifier)
             .clip(shape)
-            .border(1.5.dp, color, shape)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .background(background, shape)
+            .padding(horizontal = 7.dp, vertical = 3.dp),
     ) {
         Text(
             text = text.uppercase(),
