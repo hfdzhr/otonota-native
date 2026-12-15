@@ -7,8 +7,9 @@ package id.otonota.nativeapp.domain
 data class CartLine(
     val item: CatalogItem,
     val quantity: Int,
+    val unitPrice: Long = item.price,
 ) {
-    val subtotal: Long get() = item.price * quantity
+    val subtotal: Long get() = unitPrice * quantity
 
     fun withQuantity(newQuantity: Int): CartLine = copy(quantity = newQuantity)
 }

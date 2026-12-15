@@ -3,6 +3,7 @@ package id.otonota.nativeapp.printer
 import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptItem
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDateTime
 
@@ -107,6 +108,41 @@ class EscPosReceiptBuilderTest {
             expected,
             EscPosReceiptBuilder.build(receipt, "Bengkel OtoNota", reprintAt = reprintedAt),
         )
+    }
+
+    @Test
+    fun `preview shows the printed 32 column layout without inventing a transaction time`() {
+        val receipt = Receipt(
+            id = "draft",
+            createdAt = printedAt,
+            customerName = "Budi",
+            plateNumber = "B 1234 XYZ",
+            vehicleModel = "Vario",
+            items = listOf(ReceiptItem(name = "Ganti Oli Mesin", price = 55_000, qty = 2)),
+            totalAmount = 110_000,
+        )
+
+        val lines = EscPosReceiptBuilder.previewText(
+            receipt = receipt,
+            shopName = "Bengkel OtoNota",
+            includeTimestamp = false,
+        ).lines()
+
+        assertEquals(
+            listOf(
+                "BENGKEL OTONOTA",
+                divider,
+                "Nama : Budi",
+                "Motor: Vario - B 1234 XYZ",
+                divider,
+                "2x Ganti Oli Mesin".padEnd(22) + "Rp 110.000",
+                divider,
+                "TOTAL".padEnd(22) + "Rp 110.000",
+            ),
+            lines,
+        )
+        assertEquals(32, lines[5].length)
+        assertEquals(32, lines.last().length)
     }
 
     // Control codes, spelled out rather than imported.

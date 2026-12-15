@@ -17,7 +17,8 @@ _Hindari_: tanggal cetak, timestamp
 
 **Rincian Layanan**:
 Daftar pekerjaan dan sparepart pada satu struk, masing-masing dengan nama,
-jumlah, dan harga satuan.
+jumlah, dan harga satuan. Harga satuan pada struk dapat berbeda dari harga
+bawaan di Katalog Layanan tanpa mengubah harga bawaan tersebut.
 _Hindari_: item, line item, detail
 
 **Nomor Polisi**:
@@ -62,8 +63,14 @@ Nama bengkel yang tampil di bagian atas setiap struk. Tersimpan di perangkat
 dan ikut tersalin ke penyimpanan cloud agar tidak perlu diketik ulang.
 
 **Katalog Layanan**:
-Daftar layanan dengan harga bawaan yang ditampilkan sebagai tombol di layar
-utama. Bisa ditambah, diubah, dan dihapus sesuai kebutuhan bengkel.
+Daftar pekerjaan bengkel dan sparepart dengan nama serta harga bawaan, yang
+tersedia untuk dipilih saat membuat struk. Entri bisa ditambah, diubah, dan
+dihapus sesuai kebutuhan bengkel.
+
+**Pilihan Kasir**:
+Bagian dari Katalog Layanan yang dipilih dan diurutkan oleh pemilik bengkel
+agar mudah diakses saat membuat struk. Entri lain tetap ada di katalog.
+_Hindari_: favorit otomatis
 
 **Printer Tersimpan**:
 Printer Bluetooth yang sudah dipilih kasir. Statusnya hanya berarti "sudah

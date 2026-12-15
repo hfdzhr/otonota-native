@@ -11,7 +11,15 @@ enum class PairedDevicesStatus {
 }
 
 data class PrinterSettingsUiState(
+    val shopNameInput: String = "",
+    val savedShopName: String = "",
+    val isSavingShopName: Boolean = false,
     val savedPrinter: SavedPrinter? = null,
     val devicesStatus: PairedDevicesStatus = PairedDevicesStatus.LOADING,
     val pairedDevices: List<SavedPrinter> = emptyList(),
-)
+) {
+    val canSaveShopName: Boolean
+        get() = !isSavingShopName && shopNameInput.trim().let {
+            it.isNotEmpty() && it != savedShopName
+        }
+}

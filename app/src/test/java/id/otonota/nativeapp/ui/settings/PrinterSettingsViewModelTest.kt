@@ -1,18 +1,23 @@
 package id.otonota.nativeapp.ui.settings
 
 import id.otonota.nativeapp.domain.SavedPrinter
+import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.printer.PairedDevicesResult
 import id.otonota.nativeapp.printer.PairedPrinterSource
 import id.otonota.nativeapp.store.PrinterStore
+import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -24,6 +29,7 @@ class PrinterSettingsViewModelTest {
     private val backup = SavedPrinter("RPP02N", "66:77:88:99:AA:BB")
     private lateinit var printerStore: FakePrinterStore
     private lateinit var pairedPrinterSource: FakePairedPrinterSource
+    private lateinit var shopProfileStore: FakeShopProfileStore
 
     @Before
     fun setUp() {
@@ -32,6 +38,7 @@ class PrinterSettingsViewModelTest {
         pairedPrinterSource = FakePairedPrinterSource(
             PairedDevicesResult.Success(listOf(xantri, backup)),
         )
+        shopProfileStore = FakeShopProfileStore(ShopProfile("Bengkel OtoNota"))
     }
 
     @After
@@ -39,7 +46,11 @@ class PrinterSettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = PrinterSettingsViewModel(printerStore, pairedPrinterSource)
+    private fun viewModel() = PrinterSettingsViewModel(
+        printerStore = printerStore,
+        pairedPrinterSource = pairedPrinterSource,
+        shopProfileStore = shopProfileStore,
+    )
 
     @Test
     fun `initial state is loading before permission status is reported`() {
@@ -101,6 +112,57 @@ class PrinterSettingsViewModelTest {
         assertEquals(xantri, viewModel.uiState.value.savedPrinter)
     }
 
+    @Test
+    fun `shop profile from store populates shop name input`() {
+        shopProfileStore.current.value = ShopProfile("Bengkel Maju")
+        val viewModel = viewModel()
+
+        assertEquals("Bengkel Maju", viewModel.uiState.value.shopNameInput)
+        assertEquals("Bengkel Maju", viewModel.uiState.value.savedShopName)
+        assertFalse(viewModel.uiState.value.canSaveShopName)
+    }
+
+    @Test
+    fun `saving shop name trims whitespace and persists to shop profile store`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.updateShopName("  Bengkel Jaya  ")
+        assertTrue(viewModel.uiState.value.canSaveShopName)
+
+        viewModel.saveShopName()
+
+        assertEquals(ShopProfile("Bengkel Jaya"), shopProfileStore.current.value)
+        assertEquals("Bengkel Jaya", viewModel.uiState.value.shopNameInput)
+        assertFalse(viewModel.uiState.value.canSaveShopName)
+        assertTrue(viewModel.events.first() is PrinterSettingsEvent.Message)
+    }
+
+    @Test
+    fun `editing shop name is not overwritten by subsequent store updates`() {
+        val viewModel = viewModel()
+        viewModel.updateShopName("Draft Baru")
+
+        shopProfileStore.current.value = ShopProfile("Dari Cloud")
+
+        assertEquals("Draft Baru", viewModel.uiState.value.shopNameInput)
+        assertEquals("Dari Cloud", viewModel.uiState.value.savedShopName)
+    }
+
+    @Test
+    fun `blank or unchanged shop name cannot be saved`() {
+        val viewModel = viewModel()
+
+        viewModel.updateShopName("   ")
+        assertFalse(viewModel.uiState.value.canSaveShopName)
+        viewModel.saveShopName()
+        assertEquals(0, shopProfileStore.saveCount)
+
+        viewModel.updateShopName("Bengkel OtoNota")
+        assertFalse(viewModel.uiState.value.canSaveShopName)
+        viewModel.saveShopName()
+        assertEquals(0, shopProfileStore.saveCount)
+    }
+
     private class FakePrinterStore : PrinterStore {
         val current = MutableStateFlow<SavedPrinter?>(null)
         override val savedPrinter = current
@@ -118,6 +180,17 @@ class PrinterSettingsViewModelTest {
         override fun readPairedPrinters(): PairedDevicesResult {
             readCount += 1
             return nextResult
+        }
+    }
+
+    private class FakeShopProfileStore(initial: ShopProfile) : ShopProfileStore {
+        val current = MutableStateFlow(initial)
+        var saveCount = 0
+        override val profile = current
+
+        override suspend fun save(profile: ShopProfile) {
+            saveCount += 1
+            current.value = profile
         }
     }
 }

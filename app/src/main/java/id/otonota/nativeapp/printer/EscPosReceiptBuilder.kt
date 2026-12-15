@@ -47,6 +47,18 @@ object EscPosReceiptBuilder {
         DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
     /**
+     * One line of paper, independent of how it is emitted. [build] turns these
+     * into ESC/POS bytes and [previewText] draws them on screen, so the on-screen
+     * carbon copy and the paper can never drift apart.
+     */
+    private class PrintLine(
+        val text: String,
+        val align: ByteArray = ALIGN_LEFT,
+        val bold: Boolean = false,
+        val doubleHeight: Boolean = false,
+    )
+
+    /**
      * @param shopName printed uppercase, centred and enlarged at the top.
      * @param reprintAt when set, adds the "Cetak Ulang" stamp while keeping the
      *   original transaction time (ADR-0005).
@@ -57,27 +69,61 @@ object EscPosReceiptBuilder {
         reprintAt: LocalDateTime? = null,
     ): ByteArray {
         val out = ByteArrayOutputStream()
-        val divider = "-".repeat(COLUMNS)
-
-        out.line(shopName.uppercase(), align = ALIGN_CENTER, bold = true, doubleHeight = true)
-        out.line(divider)
-        out.line(timestamp(receipt.createdAt))
-        if (reprintAt != null) out.line("Cetak Ulang: ${timestamp(reprintAt)}")
-        receipt.customerName?.takeIf { it.isNotBlank() }?.let { out.line("Nama : $it") }
-        vehicleLine(receipt)?.let { out.line(it) }
-        out.line(divider)
-        receipt.items.forEach { item ->
-            out.line(row("${item.qty}x ${item.name}", Rupiah.format(item.subtotal)))
+        lines(receipt, shopName, reprintAt).forEach { line ->
+            out.line(line.text, line.align, line.bold, line.doubleHeight)
         }
-        out.line(divider)
-        out.line(
-            row("TOTAL", Rupiah.format(receipt.totalAmount)),
-            bold = true,
-            doubleHeight = true,
-        )
         repeat(TRAILING_FEED_LINES) { out.emit(NEWLINE) }
         out.emit(CUT_PARTIAL)
         return out.toByteArray()
+    }
+
+    /**
+     * The same layout as [build], as the plain text the operator will hold.
+     *
+     * @param includeTimestamp false while the transaction has not been printed
+     *   yet: the timestamp is stamped by the printer, not by the preview.
+     */
+    fun previewText(
+        receipt: Receipt,
+        shopName: String,
+        includeTimestamp: Boolean = true,
+    ): String = lines(receipt, shopName, reprintAt = null, includeTimestamp = includeTimestamp)
+        .joinToString(separator = "\n") { it.text }
+
+    private fun lines(
+        receipt: Receipt,
+        shopName: String,
+        reprintAt: LocalDateTime?,
+        includeTimestamp: Boolean = true,
+    ): List<PrintLine> {
+        val divider = "-".repeat(COLUMNS)
+        val result = mutableListOf<PrintLine>()
+        result += PrintLine(
+            text = shopName.uppercase(),
+            align = ALIGN_CENTER,
+            bold = true,
+            doubleHeight = true,
+        )
+        result += PrintLine(divider)
+        if (includeTimestamp) {
+            result += PrintLine(timestamp(receipt.createdAt))
+        }
+        if (reprintAt != null) {
+            result += PrintLine("Cetak Ulang: ${timestamp(reprintAt)}")
+        }
+        receipt.customerName?.takeIf { it.isNotBlank() }?.let { result += PrintLine("Nama : $it") }
+        vehicleLine(receipt)?.let { result += PrintLine(it) }
+        result += PrintLine(divider)
+        receipt.items.forEach { item ->
+            result += PrintLine(row("${item.qty}x ${item.name}", Rupiah.format(item.subtotal)))
+        }
+        result += PrintLine(divider)
+        result += PrintLine(
+            text = row("TOTAL", Rupiah.format(receipt.totalAmount)),
+            bold = true,
+            doubleHeight = true,
+        )
+        return result
     }
 
     /** "Motor: {jenis} - {nomor polisi}", dropping whichever half is blank. */

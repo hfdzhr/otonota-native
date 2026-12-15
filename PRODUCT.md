@@ -49,12 +49,15 @@ The only flow the user needs: tap an item → enter plate number → print. No m
 
 ## Evidence on Hand
 
-- Kotlin + Compose source in `app/src/main/java/id/otonota/nativeapp/`. The cashier screen and the ESC/POS receipt builder exist; the print adapter, history, success, and printer-settings screens are still being ported (`docs/spec/struk-native-port.md` §7 tracks which is which).
-- The frozen Flutter original lives in the sibling repo `otonota/`, kept as a reference for behaviour only.
+- Kotlin + Compose source in `app/src/main/java/id/otonota/nativeapp/` with JVM unit tests under `app/src/test/java/id/otonota/nativeapp/`:
+  - Screens wired in `MainActivity.kt` and assembled in `OtoNotaApplication.kt`: Splash (`ui/splash/`), Cashier with catalog editor (`ui/cashier/`), Success with change calculator (`ui/success/`), Receipt History (`ui/history/`), and Printer Settings (`ui/settings/`).
+  - Printing and permissions: ESC/POS byte builder (`EscPosReceiptBuilder`), RFCOMM print adapter (`RfcommReceiptPrinter`, `BluetoothRfcommTransport`), and two-path Bluetooth permission policy (`permission/`).
+  - Persistence and sync: DataStore Preferences stores (`store/`) and Firestore receipt/shop-profile integration (`firestore/`, with `google-services` and `firebase-firestore` configured in `app/build.gradle.kts`).
+- Port specification in `docs/spec/struk-native-port.md` and the frozen Flutter original in the sibling repo `otonota/`, kept as a reference for behaviour only.
 - Confirmed domain glossary in `GLOSSARY.md`.
 - `DESIGN.md` — incumbent visual design system (workshop POS aesthetic, Safety Amber accent, Industrial Charcoal).
-- ADR-0001, ADR-0002, ADR-0003 in `docs/adr/` — locked Bluetooth and Firestore architecture decisions.
-- **Absent:** UI screenshots or golden fixtures from a running build, real user testimonials, revenue data, or marketing materials.
+- `docs/adr/` (ADR-0001 through ADR-0006) — locked decisions on socket-per-print, Bluetooth permissions, Firestore without auth, single-module manual DI, reprint timestamps, and separate application id.
+- **Absent:** UI screenshots or golden fixtures from a running build, instrumented UI tests (`androidTest`), real user testimonials, revenue data, or marketing materials.
 
 ## Product Principles
 

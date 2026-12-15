@@ -2,10 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
-
-// Firebase (com.google.gms.google-services) is applied in the ticket that adds
-// Firestore, once app/google-services.json exists for id.otonota.native.
 
 android {
     namespace = "id.otonota.nativeapp"
@@ -63,6 +61,9 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
 
     debugImplementation(libs.compose.ui.tooling)
 
