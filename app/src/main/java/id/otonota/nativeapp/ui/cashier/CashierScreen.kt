@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,13 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -38,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,49 +53,72 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PrinterStatus
+import id.otonota.nativeapp.domain.SampleCatalog
 import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
-import id.otonota.nativeapp.ui.components.AddServiceTile
+import id.otonota.nativeapp.printer.EscPosReceiptBuilder
+import id.otonota.nativeapp.store.DefaultCatalog
+import id.otonota.nativeapp.ui.components.AttentionRule
+import id.otonota.nativeapp.ui.components.CatalogListRow
+import id.otonota.nativeapp.ui.components.CouponCard
+import id.otonota.nativeapp.ui.components.CouponEmptyHint
+import id.otonota.nativeapp.ui.components.CouponHead
+import id.otonota.nativeapp.ui.components.HairlineRule
+import id.otonota.nativeapp.ui.components.OtoActionStripButton
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
 import id.otonota.nativeapp.ui.components.OtoIcon
 import id.otonota.nativeapp.ui.components.OtoTextField
-import id.otonota.nativeapp.ui.components.PrinterStatusPill
+import id.otonota.nativeapp.ui.components.PrinterStatusBar
 import id.otonota.nativeapp.ui.components.ReceiptSheetCard
-import id.otonota.nativeapp.ui.components.ServiceTile
-import id.otonota.nativeapp.ui.theme.Canvas
+import id.otonota.nativeapp.ui.components.SectionLabel
+import id.otonota.nativeapp.ui.components.ServicePickCard
+import id.otonota.nativeapp.ui.theme.Brand
+import id.otonota.nativeapp.ui.theme.BrandDeep
+import id.otonota.nativeapp.ui.theme.Carbon
+import id.otonota.nativeapp.ui.theme.Ground
+import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
-import id.otonota.nativeapp.ui.theme.Outline
-import id.otonota.nativeapp.ui.theme.OutlineSoft
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
-import id.otonota.nativeapp.ui.theme.Surface
-import id.otonota.nativeapp.ui.theme.SurfaceVariant
+import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.SupportWash
 import id.otonota.nativeapp.util.Rupiah
 import kotlinx.coroutines.launch
 
-/** Callbacks the cashier screen needs. Defaults keep previews trivial. */
+/** Callbacks the cashier flow needs. Defaults keep previews trivial. */
 data class CashierActions(
     val onAddItem: (CatalogItem) -> Unit = {},
     val onIncrement: (String) -> Unit = {},
     val onDecrement: (String) -> Unit = {},
+    val onOpenLinePriceEditor: (String) -> Unit = {},
+    val onLinePriceInputChange: (String) -> Unit = {},
+    val onSaveLinePrice: () -> Unit = {},
+    val onDismissLinePriceEditor: () -> Unit = {},
     val onPlateNumberChange: (String) -> Unit = {},
     val onBikeModelChange: (String) -> Unit = {},
     val onCustomerNameChange: (String) -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onOpenPrinterSettings: () -> Unit = {},
+    val onOpenAllServices: () -> Unit = {},
+    val onOpenManagePicks: () -> Unit = {},
     val onPrint: () -> Unit = {},
+    val onCatalogSearchChange: (String) -> Unit = {},
     val onToggleManageCatalog: () -> Unit = {},
-    val onOpenAddCatalogItem: () -> Unit = {},
+    val onToggleCashierPick: (String) -> Unit = {},
+    val onMoveCashierPick: (String, Boolean) -> Unit = { _, _ -> },
+    val onOpenAddCatalogItem: (String) -> Unit = {},
     val onOpenEditCatalogItem: (CatalogItem) -> Unit = {},
     val onRequestDeleteCatalogItem: (CatalogItem) -> Unit = {},
     val onDismissCatalogEditor: () -> Unit = {},
@@ -111,25 +131,76 @@ data class CashierActions(
 )
 
 @Composable
+fun rememberCashierViewModel(viewModelStoreOwner: ViewModelStoreOwner? = null): CashierViewModel {
+    val app = LocalContext.current.applicationContext as OtoNotaApplication
+    val factory = remember(app) {
+        CashierViewModel.factory(
+            app.catalogStore,
+            app.shopProfileStore,
+            app.printerStore,
+            app.receiptPrinter,
+            app.receiptRepository,
+        )
+    }
+    return if (viewModelStoreOwner != null) {
+        viewModel(viewModelStoreOwner = viewModelStoreOwner, factory = factory)
+    } else {
+        viewModel(factory = factory)
+    }
+}
+
+internal fun CashierViewModel.toActions(
+    onOpenHistory: () -> Unit = {},
+    onOpenPrinterSettings: () -> Unit = {},
+    onOpenAllServices: () -> Unit = {},
+    onOpenManagePicks: () -> Unit = {},
+    onPrint: () -> Unit = {},
+): CashierActions = CashierActions(
+    onAddItem = ::addItem,
+    onIncrement = ::increment,
+    onDecrement = ::decrement,
+    onOpenLinePriceEditor = ::openLinePriceEditor,
+    onLinePriceInputChange = ::updateLinePriceInput,
+    onSaveLinePrice = ::saveLinePrice,
+    onDismissLinePriceEditor = ::dismissLinePriceEditor,
+    onPlateNumberChange = ::updatePlateNumber,
+    onBikeModelChange = ::updateBikeModel,
+    onCustomerNameChange = ::updateCustomerName,
+    onOpenHistory = onOpenHistory,
+    onOpenPrinterSettings = onOpenPrinterSettings,
+    onOpenAllServices = onOpenAllServices,
+    onOpenManagePicks = onOpenManagePicks,
+    onPrint = onPrint,
+    onCatalogSearchChange = ::updateCatalogSearchQuery,
+    onToggleManageCatalog = ::toggleManageCatalog,
+    onToggleCashierPick = ::toggleCashierPick,
+    onMoveCashierPick = ::moveCashierPick,
+    onOpenAddCatalogItem = ::openAddCatalogItem,
+    onOpenEditCatalogItem = ::openEditCatalogItem,
+    onRequestDeleteCatalogItem = ::requestDeleteCatalogItem,
+    onDismissCatalogEditor = ::dismissCatalogEditor,
+    onCatalogEditorNameChange = ::updateCatalogEditorName,
+    onCatalogEditorPriceChange = ::updateCatalogEditorPrice,
+    onCatalogEditorCategoryChange = ::updateCatalogEditorCategory,
+    onSaveCatalogItem = ::saveCatalogItem,
+    onConfirmDeleteCatalogItem = ::confirmDeleteCatalogItem,
+    onCancelDeleteCatalogItem = ::cancelDeleteCatalogItem,
+)
+
+@Composable
 fun CashierRoute(
     onOpenHistory: () -> Unit = {},
     onOpenPrinterSettings: () -> Unit = {},
+    onOpenAllServices: () -> Unit = {},
+    onOpenManagePicks: () -> Unit = {},
     onPrinted: (Long) -> Unit = {},
+    viewModel: CashierViewModel = rememberCashierViewModel(),
 ) {
-    val context = LocalContext.current
     val resources = LocalResources.current
-    val app = context.applicationContext as OtoNotaApplication
-    val viewModel: CashierViewModel = viewModel(
-        factory = CashierViewModel.factory(
-            app.catalogStore, app.shopProfileStore, app.printerStore,
-            app.receiptPrinter, app.receiptRepository,
-        ),
-    )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val permissionState = rememberBluetoothPermissionState()
     val currentOnPrinted by rememberUpdatedState(onPrinted)
-    val scope = rememberCoroutineScope()
     var waitingForPermission by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel, resources) {
@@ -155,34 +226,11 @@ fun CashierRoute(
     CashierScreen(
         state = state,
         snackbarHostState = snackbarHostState,
-        actions = CashierActions(
-            onAddItem = viewModel::addItem,
-            onIncrement = viewModel::increment,
-            onDecrement = viewModel::decrement,
-            onPlateNumberChange = viewModel::updatePlateNumber,
-            onBikeModelChange = viewModel::updateBikeModel,
-            onCustomerNameChange = viewModel::updateCustomerName,
-            onOpenHistory = {
-                if (app.receiptRepository != null) {
-                    onOpenHistory()
-                } else {
-                    scope.launch {
-                        snackbarHostState.showSnackbar(resources.getString(R.string.message_history_not_ready))
-                    }
-                }
-            },
+        actions = viewModel.toActions(
+            onOpenHistory = onOpenHistory,
             onOpenPrinterSettings = onOpenPrinterSettings,
-            onToggleManageCatalog = viewModel::toggleManageCatalog,
-            onOpenAddCatalogItem = viewModel::openAddCatalogItem,
-            onOpenEditCatalogItem = viewModel::openEditCatalogItem,
-            onRequestDeleteCatalogItem = viewModel::requestDeleteCatalogItem,
-            onDismissCatalogEditor = viewModel::dismissCatalogEditor,
-            onCatalogEditorNameChange = viewModel::updateCatalogEditorName,
-            onCatalogEditorPriceChange = viewModel::updateCatalogEditorPrice,
-            onCatalogEditorCategoryChange = viewModel::updateCatalogEditorCategory,
-            onSaveCatalogItem = viewModel::saveCatalogItem,
-            onConfirmDeleteCatalogItem = viewModel::confirmDeleteCatalogItem,
-            onCancelDeleteCatalogItem = viewModel::cancelDeleteCatalogItem,
+            onOpenAllServices = onOpenAllServices,
+            onOpenManagePicks = onOpenManagePicks,
             onPrint = {
                 if (viewModel.validatePrint() && !waitingForPermission) {
                     if (permissionState.status == BluetoothPermissionStatus.DENIED) {
@@ -203,18 +251,21 @@ fun CashierScreen(
     actions: CashierActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Canvas)) {
-        // 700dp is the only breakpoint in the system: below it the receipt sits
-        // under the catalog, above it the screen splits into two panes.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Ground)) {
+        // 700dp is the only breakpoint in the system: below it the carbon copy
+        // sits under Pilihan Kasir, above it the screen splits into two panes.
         val wide = maxWidth >= 700.dp
+        val preview = receiptPreview(state)
 
         Scaffold(
-            containerColor = Canvas,
+            containerColor = Ground,
             topBar = {
-                CashierTopBar(
+                CashierHeader(
                     shopName = state.shopName,
-                    onHistory = actions.onOpenHistory,
-                    onPrinterSettings = actions.onOpenPrinterSettings,
+                    printerStatus = state.printerStatus,
+                    printerName = state.printerName,
+                    onOpenHistory = actions.onOpenHistory,
+                    onOpenPrinterSettings = actions.onOpenPrinterSettings,
                 )
             },
             bottomBar = {
@@ -222,6 +273,7 @@ fun CashierScreen(
                     TotalBar(
                         total = state.total,
                         printEnabled = !state.isPrinting,
+                        isPrinting = state.isPrinting,
                         onPrint = actions.onPrint,
                         modifier = Modifier
                             .imePadding()
@@ -236,38 +288,97 @@ fun CashierScreen(
                     WideCashierLayout(
                         state = state,
                         actions = actions,
-                        onPrint = actions.onPrint,
-                        onPrinterPillClick = actions.onOpenPrinterSettings,
+                        preview = preview,
                     )
                 } else {
-                    CatalogPane(
+                    CashierContent(
                         state = state,
                         actions = actions,
-                        columns = 2,
-                        includeReceipt = true,
-                        onPrinterPillClick = actions.onOpenPrinterSettings,
+                        preview = preview,
+                        showReceipt = true,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
             }
         }
 
-        state.catalogEditor?.let { editor ->
-            CatalogEditorDialog(
+        CashierDialogs(state = state, actions = actions)
+    }
+}
+
+@Composable
+internal fun CollectCashierErrors(
+    viewModel: CashierViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel, resources) {
+        viewModel.events.collect { event ->
+            if (event is CashierEvent.Error) {
+                launch {
+                    snackbarHostState.showSnackbar(resources.getString(event.messageRes))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CashierDialogs(
+    state: CashierUiState,
+    actions: CashierActions,
+) {
+    state.catalogEditor?.let { editor ->
+        CatalogEditorDialog(
+            editor = editor,
+            onNameChange = actions.onCatalogEditorNameChange,
+            onPriceChange = actions.onCatalogEditorPriceChange,
+            onCategoryChange = actions.onCatalogEditorCategoryChange,
+            onSave = actions.onSaveCatalogItem,
+            onDismiss = actions.onDismissCatalogEditor,
+        )
+    }
+    state.linePriceEditor?.let { editor ->
+        state.lineOf(editor.itemId)?.let { line ->
+            LinePriceDialog(
                 editor = editor,
-                onNameChange = actions.onCatalogEditorNameChange,
-                onPriceChange = actions.onCatalogEditorPriceChange,
-                onCategoryChange = actions.onCatalogEditorCategoryChange,
-                onSave = actions.onSaveCatalogItem,
-                onDismiss = actions.onDismissCatalogEditor,
+                itemName = line.item.name,
+                catalogPrice = state.catalog.firstOrNull { it.id == editor.itemId }?.price ?: line.item.price,
+                onPriceChange = actions.onLinePriceInputChange,
+                onSave = actions.onSaveLinePrice,
+                onDismiss = actions.onDismissLinePriceEditor,
             )
         }
-        state.pendingDeleteItem?.let { item ->
-            CatalogDeleteConfirmDialog(
-                item = item,
-                isDeleting = state.isDeletingCatalogItem,
-                onConfirm = actions.onConfirmDeleteCatalogItem,
-                onDismiss = actions.onCancelDeleteCatalogItem,
+    }
+    state.pendingDeleteItem?.let { item ->
+        CatalogDeleteConfirmDialog(
+            item = item,
+            isDeleting = state.isDeletingCatalogItem,
+            onConfirm = actions.onConfirmDeleteCatalogItem,
+            onDismiss = actions.onCancelDeleteCatalogItem,
+        )
+    }
+}
+
+/** The carbon copy's text, or null while the receipt is still empty. */
+@Composable
+private fun receiptPreview(state: CashierUiState): String? {
+    val defaultShopName = stringResource(R.string.app_name)
+    return remember(
+        state.lines,
+        state.plateNumber,
+        state.bikeModel,
+        state.customerName,
+        state.shopName,
+        defaultShopName,
+    ) {
+        if (state.lines.isEmpty()) {
+            null
+        } else {
+            EscPosReceiptBuilder.previewText(
+                receipt = state.draftReceipt(),
+                shopName = state.shopName.ifBlank { defaultShopName },
+                includeTimestamp = false,
             )
         }
     }
@@ -277,290 +388,149 @@ fun CashierScreen(
 private fun WideCashierLayout(
     state: CashierUiState,
     actions: CashierActions,
-    onPrint: () -> Unit,
-    onPrinterPillClick: () -> Unit,
+    preview: String?,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
-        CatalogPane(
+        CashierContent(
             state = state,
             actions = actions,
-            columns = 3,
-            includeReceipt = false,
-            onPrinterPillClick = onPrinterPillClick,
+            preview = preview,
+            showReceipt = false,
             modifier = Modifier.weight(6f).fillMaxHeight(),
         )
         Box(
             modifier = Modifier
                 .width(1.dp)
                 .fillMaxHeight()
-                .background(OutlineSoft),
+                .background(Hairline),
         )
         Column(modifier = Modifier.weight(5f).fillMaxHeight()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
             ) {
-                ReceiptSheetCard(
-                    lines = state.lines,
-                    onIncrement = actions.onIncrement,
-                    onDecrement = actions.onDecrement,
-                )
+                ReceiptSheetCard(previewText = preview, itemCount = state.itemCount)
             }
             TotalBar(
                 total = state.total,
                 printEnabled = !state.isPrinting,
-                onPrint = onPrint,
+                isPrinting = state.isPrinting,
+                onPrint = actions.onPrint,
             )
         }
     }
 }
 
 @Composable
-private fun CatalogPane(
+private fun CashierContent(
     state: CashierUiState,
     actions: CashierActions,
-    columns: Int,
-    includeReceipt: Boolean,
-    onPrinterPillClick: () -> Unit,
+    preview: String?,
+    showReceipt: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            PrinterStatusPill(
-                status = state.printerStatus,
-                printerName = state.printerName,
-                onClick = onPrinterPillClick,
-            )
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            VehicleInfoCard(state = state, actions = actions)
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            CatalogSectionHeader(
-                isManaging = state.isManagingCatalog,
-                showManageButton = state.catalog.isNotEmpty() || state.isManagingCatalog,
-                onToggleManage = actions.onToggleManageCatalog,
-            )
-        }
-        if (state.catalog.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(R.string.catalog_empty_hint),
-                    style = OtoType.Body,
-                    color = InkMuted,
-                )
-            }
-        }
-        items(state.catalog, key = { it.id }) { item ->
-            ServiceTile(
-                item = item,
-                quantity = state.quantityOf(item.id),
-                isManaging = state.isManagingCatalog,
-                onClick = {
-                    if (state.isManagingCatalog) {
-                        actions.onOpenEditCatalogItem(item)
-                    } else {
-                        actions.onAddItem(item)
-                    }
-                },
-                onDelete = { actions.onRequestDeleteCatalogItem(item) },
-            )
-        }
-        if (!state.isManagingCatalog || state.catalog.isEmpty()) {
-            item(key = "add-service-tile") {
-                AddServiceTile(onClick = actions.onOpenAddCatalogItem)
-            }
-        }
-        if (includeReceipt) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ReceiptSheetCard(
-                    lines = state.lines,
-                    onIncrement = actions.onIncrement,
-                    onDecrement = actions.onDecrement,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
+        VehicleCoupon(state = state, actions = actions)
+        ServicePicksSection(state = state, actions = actions)
+        if (showReceipt) {
+            ReceiptSheetCard(previewText = preview, itemCount = state.itemCount)
         }
     }
 }
 
 @Composable
-private fun CatalogSectionHeader(
-    isManaging: Boolean,
-    showManageButton: Boolean,
-    onToggleManage: () -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.section_service),
-            style = OtoType.Label,
-            color = InkMuted,
-            modifier = Modifier.weight(1f),
-        )
-        if (showManageButton) {
-            val shape = RoundedCornerShape(12.dp)
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clip(shape)
-                    .background(if (isManaging) Ink else Surface, shape)
-                    .then(
-                        if (isManaging) Modifier else Modifier.border(1.5.dp, Outline, shape),
-                    )
-                    .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onToggleManage()
-                    }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (isManaging) R.string.catalog_manage_done else R.string.catalog_manage,
-                    ),
-                    style = OtoType.Label,
-                    color = if (isManaging) Surface else Ink,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun VehicleInfoCard(
-    state: CashierUiState,
-    actions: CashierActions,
-) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Surface, shape)
-            .border(1.6.dp, OutlineSoft, shape)
-            .padding(16.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.section_vehicle),
-            style = OtoType.Label,
-            color = InkMuted,
-        )
-        Spacer(Modifier.height(12.dp))
-        OtoTextField(
-            value = state.plateNumber.replace(" ", ""),
-            onValueChange = actions.onPlateNumberChange,
-            label = stringResource(R.string.field_plate),
-            placeholder = stringResource(R.string.field_plate_hint),
-            inputTransformation = PlateNumberInputTransformation,
-            outputTransformation = PlateNumberOutputTransformation,
-        )
-        Spacer(Modifier.height(12.dp))
-        OtoTextField(
-            value = state.bikeModel,
-            onValueChange = actions.onBikeModelChange,
-            label = stringResource(R.string.field_bike),
-            placeholder = stringResource(R.string.field_bike_hint),
-        )
-        Spacer(Modifier.height(12.dp))
-        OtoTextField(
-            value = state.customerName,
-            onValueChange = actions.onCustomerNameChange,
-            label = stringResource(R.string.field_customer),
-            placeholder = stringResource(R.string.field_customer_hint),
-        )
-    }
-}
-
-@Composable
-private fun CashierTopBar(
+private fun CashierHeader(
     shopName: String,
-    onHistory: () -> Unit,
-    onPrinterSettings: () -> Unit,
+    printerStatus: PrinterStatus,
+    printerName: String?,
+    onOpenHistory: () -> Unit,
+    onOpenPrinterSettings: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Surface)
+            .background(Paper)
             .statusBarsPadding(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 16.dp),
+                .height(56.dp)
+                .padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Charcoal badge, not amber: the printer pill already owns the one
-            // amber signal allowed per screen (The One Signal Rule).
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Ink),
-                contentAlignment = Alignment.Center,
-            ) {
-                OtoIcon(
-                    glyph = OtoGlyph.CategoryService,
-                    modifier = Modifier.size(22.dp),
-                    tint = Surface,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+            ShopMark()
+            Spacer(Modifier.width(10.dp))
             Text(
-                text = shopName,
-                style = OtoType.Title,
+                text = shopName.ifBlank { stringResource(R.string.app_name) },
+                style = OtoType.ShopName,
                 color = Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            TopBarIconButton(
+            HeaderTab(
                 glyph = OtoGlyph.History,
                 contentDescription = stringResource(R.string.action_history),
-                onClick = onHistory,
+                onClick = onOpenHistory,
             )
-            Spacer(Modifier.width(8.dp))
-            TopBarIconButton(
+            HeaderTab(
                 glyph = OtoGlyph.Settings,
                 contentDescription = stringResource(R.string.action_printer_settings),
-                onClick = onPrinterSettings,
+                onClick = onOpenPrinterSettings,
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(OutlineSoft),
+        HairlineRule(color = SupportWash)
+        PrinterStatusBar(
+            status = printerStatus,
+            printerName = printerName,
+            onClick = onOpenPrinterSettings,
+        )
+        if (printerStatus == PrinterStatus.NOT_SELECTED) {
+            AttentionRule()
+        }
+    }
+}
+
+/** The monogram: text, not a logo file, framed in brand orange. */
+@Composable
+private fun ShopMark() {
+    val appName = stringResource(R.string.app_name)
+    val shape = RoundedCornerShape(5.dp)
+    Box(
+        modifier = Modifier
+            .size(29.dp)
+            .clip(shape)
+            .border(1.5.dp, Brand, shape)
+            .semantics { contentDescription = appName },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.app_monogram),
+            style = OtoType.Stamp,
+            color = BrandDeep,
         )
     }
 }
 
 @Composable
-private fun TopBarIconButton(
+private fun HeaderTab(
     glyph: OtoGlyph,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val innerShape = RoundedCornerShape(6.dp)
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceVariant)
+            .size(48.dp)
             .semantics { this.contentDescription = contentDescription }
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -568,10 +538,168 @@ private fun TopBarIconButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        OtoIcon(
-            glyph = glyph,
-            modifier = Modifier.size(22.dp),
-            tint = Ink,
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(innerShape)
+                .background(Paper, innerShape)
+                .border(1.dp, SupportWash, innerShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            OtoIcon(
+                glyph = glyph,
+                modifier = Modifier.size(19.dp),
+                tint = Ink,
+                strokeWidth = 2.dp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VehicleCoupon(
+    state: CashierUiState,
+    actions: CashierActions,
+) {
+    CouponCard {
+        CouponHead(
+            title = stringResource(R.string.section_vehicle),
+            number = "01",
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OtoTextField(
+                value = state.plateNumber.replace(" ", ""),
+                onValueChange = actions.onPlateNumberChange,
+                label = stringResource(R.string.field_plate),
+                placeholder = stringResource(R.string.field_plate_hint),
+                mono = true,
+                inputTransformation = PlateNumberInputTransformation,
+                outputTransformation = PlateNumberOutputTransformation,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                OtoTextField(
+                    value = state.bikeModel,
+                    onValueChange = actions.onBikeModelChange,
+                    label = stringResource(R.string.field_bike),
+                    placeholder = stringResource(R.string.field_bike_hint),
+                    modifier = Modifier.weight(1f),
+                )
+                OtoTextField(
+                    value = state.customerName,
+                    onValueChange = actions.onCustomerNameChange,
+                    label = stringResource(R.string.field_customer),
+                    placeholder = stringResource(R.string.field_customer_hint),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServicePicksSection(
+    state: CashierUiState,
+    actions: CashierActions,
+) {
+    val picks = state.cashierPicks
+    val unpinnedLines = state.unpinnedSelectedLines
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CouponCard {
+            CouponHead(
+                title = stringResource(R.string.section_service),
+                number = "02",
+                trailing = {
+                    HeaderAction(
+                        label = stringResource(R.string.catalog_manage),
+                        onClick = actions.onOpenManagePicks,
+                    )
+                },
+            )
+        }
+
+        OtoActionStripButton(
+            label = stringResource(R.string.cashier_all_services),
+            glyph = OtoGlyph.ChevronRight,
+            onClick = actions.onOpenAllServices,
+        )
+
+        if (picks.isEmpty()) {
+            CouponCard {
+                CouponEmptyHint(
+                    title = stringResource(R.string.cashier_picks_empty_title),
+                    body = stringResource(R.string.cashier_picks_empty_hint),
+                )
+            }
+        } else {
+            picks.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    pair.forEach { item ->
+                        val line = state.lineOf(item.id)
+                        ServicePickCard(
+                            item = item,
+                            quantity = line?.quantity ?: 0,
+                            unitPrice = line?.unitPrice ?: item.price,
+                            onAdd = { actions.onAddItem(item) },
+                            onIncrement = { actions.onIncrement(item.id) },
+                            onDecrement = { actions.onDecrement(item.id) },
+                            onEditPrice = { actions.onOpenLinePriceEditor(item.id) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        if (unpinnedLines.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            SectionLabel(text = stringResource(R.string.cashier_extra_selected_label))
+            unpinnedLines.forEach { line ->
+                CatalogListRow(
+                    item = line.item,
+                    quantity = line.quantity,
+                    unitPrice = line.unitPrice,
+                    onAdd = { actions.onAddItem(line.item) },
+                    onIncrement = { actions.onIncrement(line.item.id) },
+                    onDecrement = { actions.onDecrement(line.item.id) },
+                    onEditPrice = { actions.onOpenLinePriceEditor(line.item.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderAction(label: String, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = OtoType.Button.copy(fontSize = 14.sp),
+            color = BrandDeep,
         )
     }
 }
@@ -580,56 +708,60 @@ private fun TopBarIconButton(
 private fun TotalBar(
     total: Long,
     printEnabled: Boolean,
+    isPrinting: Boolean,
     onPrint: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Surface),
+            .background(Paper),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.dp)
-                .background(Outline),
+                .background(BrandDeep),
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.total_label),
-                    style = OtoType.Label,
+                    text = stringResource(R.string.total_label).uppercase(),
+                    style = OtoType.Label.copy(fontSize = 10.5.sp),
                     color = InkMuted,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = Rupiah.format(total),
                     // Shrinks instead of clipping when the amount outgrows the
-                    // bar on a narrow phone (DESIGN.md display role).
-                    style = OtoType.Display.copy(
+                    // bar on a narrow phone.
+                    style = OtoType.Amount.copy(
                         fontSize = TextUnit.Unspecified,
                         lineHeight = TextUnit.Unspecified,
                     ),
-                    color = Ink,
+                    color = Carbon,
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(
-                        minFontSize = 20.sp,
-                        maxFontSize = 32.sp,
+                        minFontSize = 18.sp,
+                        maxFontSize = 27.sp,
                         stepSize = 1.sp,
                     ),
                 )
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(12.dp))
             OtoButton(
-                label = stringResource(R.string.action_print),
+                label = stringResource(if (isPrinting) R.string.action_printing else R.string.action_print),
                 onClick = onPrint,
-                style = OtoButtonStyle.Print,
+                style = OtoButtonStyle.Stamp,
+                glyph = if (isPrinting) null else OtoGlyph.Print,
                 enabled = printEnabled,
-                modifier = Modifier.width(160.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.widthIn(min = 132.dp),
             )
         }
     }
@@ -639,23 +771,33 @@ private fun TotalBar(
 @Composable
 private fun CashierEmptyPreview() {
     OtoNotaTheme {
-        CashierScreen(state = CashierUiState(), actions = CashierActions())
+        CashierScreen(
+            state = CashierUiState(
+                shopName = "Bengkel Maju Jaya",
+                catalog = SampleCatalog.items,
+                cashierPickIds = DefaultCatalog.defaultCashierPickIds,
+            ),
+            actions = CashierActions(),
+        )
     }
 }
 
-@Preview(name = "Kasir terisi", showBackground = true, widthDp = 392, heightDp = 860)
+@Preview(name = "Kasir terisi", showBackground = true, widthDp = 392, heightDp = 900)
 @Composable
 private fun CashierFilledPreview() {
-    val catalog = CashierUiState().catalog
+    val catalog = SampleCatalog.items
     OtoNotaTheme {
         CashierScreen(
             state = CashierUiState(
+                shopName = "Bengkel Maju Jaya",
+                catalog = catalog,
+                cashierPickIds = DefaultCatalog.defaultCashierPickIds,
                 lines = listOf(
                     CartLine(catalog[0], 2),
-                    CartLine(catalog[5], 1),
+                    CartLine(catalog[3], 1),
                 ),
                 plateNumber = "B 1234 XYZ",
-                bikeModel = "Honda Vario",
+                bikeModel = "Vario 125",
                 customerName = "Pak Budi",
                 printerName = "Xantri BT-58D",
             ),
@@ -667,14 +809,18 @@ private fun CashierFilledPreview() {
 @Preview(name = "Kasir tablet", showBackground = true, widthDp = 900, heightDp = 700)
 @Composable
 private fun CashierTabletPreview() {
-    val catalog = CashierUiState().catalog
+    val catalog = SampleCatalog.items
     OtoNotaTheme {
         CashierScreen(
             state = CashierUiState(
+                shopName = "Bengkel Maju Jaya",
+                catalog = catalog,
+                cashierPickIds = DefaultCatalog.defaultCashierPickIds,
                 lines = listOf(
                     CartLine(catalog[1], 1),
-                    CartLine(catalog[3], 1),
+                    CartLine(catalog[5], 2),
                 ),
+                printerName = "Xantri BT-58D",
             ),
             actions = CashierActions(),
         )

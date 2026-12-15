@@ -76,11 +76,51 @@ class DataStoreStoresTest {
     @Test
     fun `persistent key names stay catalog and shop name`() {
         assertEquals("catalog", CATALOG_KEY.name)
+        assertEquals("cashier_picks", CASHIER_PICKS_KEY.name)
         assertEquals("shop_name", SHOP_NAME_KEY.name)
     }
 
-    private fun kotlinx.coroutines.test.TestScope.newDataStore() = PreferenceDataStoreFactory.create(
+    @Test
+    fun `cashier picks use default ids when absent and round trip custom order`() = runTest {
+        val store = DataStoreCatalogStore(newDataStore("picks_custom.preferences_pb"))
+
+        assertEquals(DefaultCatalog.defaultCashierPickIds, store.cashierPicks.first())
+
+        val custom = listOf("wash", "oil-engine", "tire-patch")
+        store.saveCashierPicks(custom)
+        assertEquals(custom, store.cashierPicks.first())
+    }
+
+    @Test
+    fun `saved empty cashier picks remain empty instead of reverting to defaults`() = runTest {
+        val store = DataStoreCatalogStore(newDataStore("picks_empty.preferences_pb"))
+
+        store.saveCashierPicks(emptyList())
+
+        assertEquals(emptyList<String>(), store.cashierPicks.first())
+    }
+
+    @Test
+    fun `cashier picks deduplicate and cap at six`() = runTest {
+        val store = DataStoreCatalogStore(newDataStore("picks_cap.preferences_pb"))
+
+        store.saveCashierPicks(listOf("a", "b", "a", "c", "d", "e", "f", "g"))
+
+        assertEquals(listOf("a", "b", "c", "d", "e", "f"), store.cashierPicks.first())
+    }
+
+    @Test
+    fun `corrupted cashier picks json falls back to defaults without throwing`() = runTest {
+        val dataStore = newDataStore("picks_corrupt.preferences_pb")
+        dataStore.edit { it[CASHIER_PICKS_KEY] = "{broken" }
+
+        assertEquals(DefaultCatalog.defaultCashierPickIds, DataStoreCatalogStore(dataStore).cashierPicks.first())
+    }
+
+    private fun kotlinx.coroutines.test.TestScope.newDataStore(
+        fileName: String = "otonota.preferences_pb",
+    ) = PreferenceDataStoreFactory.create(
         scope = backgroundScope,
-        produceFile = { temporaryFolder.root.resolve("otonota.preferences_pb") },
+        produceFile = { temporaryFolder.root.resolve(fileName) },
     )
 }

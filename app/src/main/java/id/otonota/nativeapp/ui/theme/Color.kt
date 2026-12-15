@@ -2,33 +2,34 @@ package id.otonota.nativeapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand palette, mirrored from the Flutter app's DESIGN.md.
-val Ink = Color(0xFF0F172A)
-val InkMuted = Color(0xFF334155)
-val InkHint = Color(0xFF94A3B8)
-val Canvas = Color(0xFFF8FAFC)
-val Surface = Color(0xFFFFFFFF)
-val SurfaceVariant = Color(0xFFF1F5F9)
-val Outline = Color(0xFFCBD5E1)
-val OutlineSoft = Color(0xFFE2E8F0)
+// Brand Orange palette (docs/prototypes/brand-orange-preview.html).
+// White header & stock on cool grey ground, BrandDeep (#98420C) for the main
+// commitment action and numbered tabs, Brand (#F08131) for the brand mark,
+// Carbon (#403B48) on CarbonCopy (#E1DFE6) for printed figures and receipt copy,
+// and Danger (#A72C2C) strictly for destructive actions and missing-printer warnings.
+val Brand = Color(0xFFF08131)
+val BrandDeep = Color(0xFF98420C)
+val BrandWash = Color(0xFFFFF0E3)
 
-val Amber = Color(0xFFD97706)
-val AmberLight = Color(0xFFFEF3C7)
-val AmberDark = Color(0xFF78350F)
+val Support = Color(0xFFA9AAAE)
+val SupportWash = Color(0xFFE8E9EB)
 
-val GreenAction = Color(0xFF15803D)
-val GreenLight = Color(0xFFDCFCE7)
-val GreenDark = Color(0xFF14532D)
+val StampRed = Color(0xFFA72C2C)
+val StampRedWash = Color(0xFFFCEAE8)
+val StampRedDeep = Color(0xFFA72C2C)
 
-val AlertRed = Color(0xFFDC2626)
-val AlertRedLight = Color(0xFFFEE2E2)
+val Carbon = Color(0xFF403B48)
+val CarbonCopy = Color(0xFFE1DFE6)
+val CarbonCopyEdge = Support
 
-// Service category accents. Colour-coding is what makes the catalog scannable
-// in under a second, so each category owns one hue. See DESIGN.md "Service
-// Tiles".
-val CategoryOil = Color(0xFFB45309)
-val CategoryTire = Color(0xFF475569)
-val CategoryBattery = Color(0xFFEA580C)
-val CategoryWash = Color(0xFF0284C7)
-val CategoryOnSite = Color(0xFF4F46E5)
-val CategoryService = Color(0xFF059669)
+val Ink = Color(0xFF24262B)
+val InkMuted = Color(0xFF555961)
+val InkHint = Color(0xFF555961)
+
+val Paper = Color(0xFFFFFFFF)
+val Ground = Color(0xFFEDEEF0)
+val Hairline = Color(0xFFB9BBC0)
+val HairlineSoft = SupportWash
+
+/** Only ever the "siap" dot in the printer status line. */
+val ReadyGreen = Color(0xFF2F6B4F)

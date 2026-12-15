@@ -1,6 +1,7 @@
 package id.otonota.nativeapp.ui.splash
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,17 +22,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.R
-import id.otonota.nativeapp.ui.components.OtoGlyph
-import id.otonota.nativeapp.ui.components.OtoIcon
-import id.otonota.nativeapp.ui.theme.Canvas
+import id.otonota.nativeapp.ui.theme.Brand
+import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
-import id.otonota.nativeapp.ui.theme.Surface
+import id.otonota.nativeapp.ui.theme.Paper
 
+/**
+ * The opening mark on white paper stock, matching the white app bar of the
+ * cashier screen so the transition does not flash a dark cover.
+ */
 @Composable
 fun SplashRoute(
     onFinished: () -> Unit,
@@ -53,7 +58,7 @@ fun SplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Canvas)
+            .background(Paper)
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -61,24 +66,24 @@ fun SplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            val markShape = RoundedCornerShape(8.dp)
             Box(
                 modifier = Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Ink),
+                    .size(64.dp)
+                    .clip(markShape)
+                    .border(1.5.dp, Brand, markShape),
                 contentAlignment = Alignment.Center,
             ) {
-                OtoIcon(
-                    glyph = OtoGlyph.CategoryService,
-                    modifier = Modifier.size(48.dp),
-                    tint = Surface,
-                    strokeWidth = 2.5.dp,
+                Text(
+                    text = stringResource(R.string.app_monogram),
+                    style = OtoType.Amount,
+                    color = BrandDeep,
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = stringResource(R.string.app_name).uppercase(),
-                style = OtoType.Headline,
+                style = OtoType.ShopName.copy(fontSize = 22.sp, letterSpacing = 3.sp),
                 color = Ink,
             )
         }

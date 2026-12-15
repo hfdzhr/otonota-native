@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 
 /** Persisted key names must remain stable after users have saved data. */
 internal val CATALOG_KEY = stringPreferencesKey("catalog")
+internal val CASHIER_PICKS_KEY = stringPreferencesKey("cashier_picks")
 
 class DataStoreCatalogStore(private val dataStore: DataStore<Preferences>) : CatalogStore {
     constructor(context: Context) : this(context.otoNotaDataStore)
@@ -31,9 +32,45 @@ class DataStoreCatalogStore(private val dataStore: DataStore<Preferences>) : Cat
         }
     }
 
+    override val cashierPicks: Flow<List<String>> = dataStore.data.map { preferences ->
+        val stored = preferences[CASHIER_PICKS_KEY]
+        if (stored == null) {
+            return@map defaultPicksFor(preferences[CATALOG_KEY])
+        }
+        try {
+            json.decodeFromString<List<String>>(stored)
+                .distinct()
+                .take(DefaultCatalog.MAX_CASHIER_PICKS)
+        } catch (_: SerializationException) {
+            defaultPicksFor(preferences[CATALOG_KEY])
+        }
+    }
+
     override suspend fun save(items: List<CatalogItem>) {
         val stored = json.encodeToString(items.map(CatalogItemDto::fromDomain))
         dataStore.edit { it[CATALOG_KEY] = stored }
+    }
+
+    override suspend fun saveCashierPicks(ids: List<String>) {
+        val normalized = ids.distinct().take(DefaultCatalog.MAX_CASHIER_PICKS)
+        val stored = json.encodeToString(normalized)
+        dataStore.edit { it[CASHIER_PICKS_KEY] = stored }
+    }
+
+    private fun defaultPicksFor(storedCatalogJson: String?): List<String> {
+        if (storedCatalogJson == null) return DefaultCatalog.defaultCashierPickIds
+        val items = try {
+            json.decodeFromString<List<CatalogItemDto>>(storedCatalogJson)
+        } catch (_: SerializationException) {
+            return DefaultCatalog.defaultCashierPickIds
+        }
+        val itemIds = items.map { it.id }.toSet()
+        val matchingDefaults = DefaultCatalog.defaultCashierPickIds.filter { it in itemIds }
+        return if (matchingDefaults.isNotEmpty()) {
+            matchingDefaults
+        } else {
+            items.take(DefaultCatalog.MAX_CASHIER_PICKS).map { it.id }
+        }
     }
 }
 

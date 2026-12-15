@@ -1,20 +1,16 @@
 package id.otonota.nativeapp.ui.history
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,13 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -50,19 +42,24 @@ import id.otonota.nativeapp.domain.ReceiptPrinter
 import id.otonota.nativeapp.domain.ReceiptRepository
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
+import id.otonota.nativeapp.ui.components.CouponCard
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
-import id.otonota.nativeapp.ui.components.OtoIcon
+import id.otonota.nativeapp.ui.components.OtoIconButton
 import id.otonota.nativeapp.ui.components.OtoTextField
+import id.otonota.nativeapp.ui.components.SecondaryTopBar
+import id.otonota.nativeapp.ui.components.SectionLabel
 import id.otonota.nativeapp.ui.print.messageRes
-import id.otonota.nativeapp.ui.theme.Canvas
+import id.otonota.nativeapp.ui.theme.Carbon
+import id.otonota.nativeapp.ui.theme.CarbonCopy
+import id.otonota.nativeapp.ui.theme.CarbonCopyEdge
+import id.otonota.nativeapp.ui.theme.Ground
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
-import id.otonota.nativeapp.ui.theme.OutlineSoft
 import id.otonota.nativeapp.ui.theme.OtoType
-import id.otonota.nativeapp.ui.theme.Surface
-import id.otonota.nativeapp.ui.theme.SurfaceVariant
+import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.StampRed
 import id.otonota.nativeapp.util.Rupiah
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -130,20 +127,26 @@ fun HistoryScreen(
     onDismissDeleteError: () -> Unit,
 ) {
     Scaffold(
-        containerColor = Canvas,
-        topBar = { HistoryTopBar(onBack) },
+        containerColor = Ground,
+        topBar = {
+            SecondaryTopBar(
+                title = stringResource(R.string.history_title),
+                onBack = onBack,
+            )
+        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .navigationBarsPadding(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 MonthSelector(
-                    label = state.selectedMonth.format(monthFormat),
+                    label = state.selectedMonth.format(monthFormat)
+                        .replaceFirstChar { it.titlecase(Locale.forLanguageTag("id-ID")) },
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
                 )
@@ -160,11 +163,7 @@ fun HistoryScreen(
                 )
             }
             item {
-                Text(
-                    text = stringResource(R.string.history_list_title),
-                    style = OtoType.Label,
-                    color = InkMuted,
-                )
+                SectionLabel(text = stringResource(R.string.history_list_title))
             }
             when {
                 state.isLoading -> item { HistoryMessage(R.string.history_loading) }
@@ -191,15 +190,23 @@ fun HistoryScreen(
         val receipt = state.receipts.firstOrNull { it.id == state.pendingDeleteId }
         AlertDialog(
             onDismissRequest = onCancelDelete,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text(stringResource(R.string.history_delete_title), style = OtoType.Title) },
+            shape = RoundedCornerShape(4.dp),
+            containerColor = Paper,
+            title = {
+                Text(
+                    text = stringResource(R.string.history_delete_title),
+                    style = OtoType.ScreenTitle,
+                    color = Ink,
+                )
+            },
             text = {
                 Text(
-                    stringResource(
+                    text = stringResource(
                         R.string.history_delete_message,
                         receipt?.createdAt?.format(timeFormat).orEmpty(),
                     ),
                     style = OtoType.Body,
+                    color = InkMuted,
                 )
             },
             confirmButton = {
@@ -207,8 +214,7 @@ fun HistoryScreen(
                     label = stringResource(R.string.history_confirm_delete),
                     onClick = onConfirmDelete,
                     enabled = !state.isDeleting,
-                    style = OtoButtonStyle.Primary,
-                    height = 56.dp,
+                    style = OtoButtonStyle.Danger,
                 )
             },
             dismissButton = {
@@ -217,7 +223,6 @@ fun HistoryScreen(
                     onClick = onCancelDelete,
                     enabled = !state.isDeleting,
                     style = OtoButtonStyle.Outlined,
-                    height = 56.dp,
                 )
             },
         )
@@ -231,42 +236,6 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun HistoryTopBar(onBack: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    val backLabel = stringResource(R.string.action_back)
-    Column(Modifier.fillMaxWidth().background(Surface).statusBarsPadding()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(SurfaceVariant)
-                    .semantics { contentDescription = backLabel }
-                    .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onBack()
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                OtoIcon(OtoGlyph.ArrowBack, Modifier.size(22.dp), tint = Ink)
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = stringResource(R.string.history_title),
-                style = OtoType.Title,
-                color = Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(OutlineSoft))
-    }
-}
-
-@Composable
 private fun MonthSelector(
     label: String,
     onPreviousMonth: () -> Unit,
@@ -275,61 +244,69 @@ private fun MonthSelector(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        MonthArrow(OtoGlyph.ArrowBack, R.string.history_previous_month, onPreviousMonth)
+        OtoIconButton(
+            glyph = OtoGlyph.ArrowBack,
+            contentDescription = stringResource(R.string.history_previous_month),
+            onClick = onPreviousMonth,
+            size = 48.dp,
+            tint = Ink,
+        )
         Text(
-            text = label.replaceFirstChar { it.titlecase(Locale.forLanguageTag("id-ID")) },
-            style = OtoType.Title,
+            text = label,
+            style = OtoType.ScreenTitle,
             color = Ink,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
-        MonthArrow(OtoGlyph.ChevronRight, R.string.history_next_month, onNextMonth)
+        OtoIconButton(
+            glyph = OtoGlyph.ChevronRight,
+            contentDescription = stringResource(R.string.history_next_month),
+            onClick = onNextMonth,
+            size = 48.dp,
+            tint = Ink,
+        )
     }
 }
 
-@Composable
-private fun MonthArrow(glyph: OtoGlyph, labelRes: Int, onClick: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    val description = stringResource(labelRes)
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Surface)
-            .border(1.5.dp, OutlineSoft, RoundedCornerShape(12.dp))
-            .semantics { contentDescription = description }
-            .clickable {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        OtoIcon(glyph, Modifier.size(22.dp), tint = Ink)
-    }
-}
-
+/**
+ * The month at a glance. Rendered on the same lilac as the carbon copy, because
+ * this figure is the sum of everything that was printed.
+ */
 @Composable
 private fun MonthlySummary(total: Long, count: Int) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Surface)
-            .border(1.5.dp, OutlineSoft, RoundedCornerShape(20.dp))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.history_summary_title), style = OtoType.Label, color = InkMuted)
-        Text(
-            text = Rupiah.format(total),
-            style = OtoType.Display.copy(fontSize = TextUnit.Unspecified, lineHeight = TextUnit.Unspecified),
-            color = Ink,
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 32.sp, stepSize = 1.sp),
-        )
-        Text(pluralStringResource(R.plurals.history_receipt_count, count, count), style = OtoType.Body, color = InkMuted)
+    CouponCard(background = CarbonCopy, borderColor = CarbonCopyEdge) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.history_summary_title).uppercase(),
+                style = OtoType.Label,
+                color = Carbon,
+            )
+            Text(
+                text = Rupiah.format(total),
+                style = OtoType.Amount.copy(
+                    fontSize = TextUnit.Unspecified,
+                    lineHeight = TextUnit.Unspecified,
+                ),
+                color = Carbon,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 20.sp,
+                    maxFontSize = 27.sp,
+                    stepSize = 1.sp,
+                ),
+            )
+            Text(
+                text = pluralStringResource(R.plurals.history_receipt_count, count, count),
+                style = OtoType.Meta,
+                color = Carbon,
+            )
+        }
     }
 }
 
@@ -340,80 +317,114 @@ private fun ReceiptHistoryCard(
     onReprint: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Surface)
-            .border(1.5.dp, OutlineSoft, shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = receipt.plateNumber?.takeIf { it.isNotBlank() }
-                ?: receipt.customerName?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.history_no_plate),
-            style = OtoType.Title,
-            color = Ink,
-        )
-        if (!receipt.customerName.isNullOrBlank() && !receipt.plateNumber.isNullOrBlank()) {
-            Text(receipt.customerName, style = OtoType.Body, color = InkMuted)
-        }
-        if (!receipt.vehicleModel.isNullOrBlank()) {
-            Text(receipt.vehicleModel, style = OtoType.Body, color = InkMuted)
-        }
-        Text(
-            stringResource(R.string.history_transaction_time, receipt.createdAt.format(timeFormat)),
-            style = OtoType.Caption,
-            color = InkMuted,
-        )
-        Text(Rupiah.format(receipt.totalAmount), style = OtoType.Title, color = Ink)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OtoButton(
-                label = stringResource(R.string.history_print_again),
-                onClick = onReprint,
-                style = OtoButtonStyle.Print,
-                enabled = !isPrinting,
-                modifier = Modifier.weight(1f),
-                height = 58.dp,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-            )
-            OtoButton(
-                label = stringResource(R.string.history_delete),
-                onClick = onDelete,
-                style = OtoButtonStyle.Outlined,
-                modifier = Modifier.weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-            )
+    val plate = receipt.plateNumber?.takeIf { it.isNotBlank() }
+    val customer = receipt.customerName?.takeIf { it.isNotBlank() }
+    CouponCard {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = plate ?: customer ?: stringResource(R.string.history_no_plate),
+                        style = if (plate != null) OtoType.Plate else OtoType.BodyStrong,
+                        color = Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    secondaryLines(receipt, plate, customer).forEach { line ->
+                        Text(
+                            text = line,
+                            style = OtoType.Meta,
+                            color = InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = receipt.createdAt.format(timeFormat),
+                        style = OtoType.MetaMono,
+                        color = InkMuted,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = Rupiah.format(receipt.totalAmount),
+                    style = OtoType.Figure,
+                    color = Carbon,
+                    maxLines = 1,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OtoButton(
+                    label = stringResource(R.string.history_print_again),
+                    onClick = onReprint,
+                    style = OtoButtonStyle.Outlined,
+                    glyph = OtoGlyph.Print,
+                    enabled = !isPrinting,
+                    height = 48.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                )
+                Spacer(Modifier.weight(1f))
+                OtoIconButton(
+                    glyph = OtoGlyph.Trash,
+                    contentDescription = stringResource(R.string.history_delete),
+                    onClick = onDelete,
+                    size = 48.dp,
+                    tint = StampRed,
+                )
+            }
         }
     }
 }
 
+/** Customer and bike, skipping whichever one already became the headline. */
+private fun secondaryLines(receipt: Receipt, plate: String?, customer: String?): List<String> =
+    listOfNotNull(
+        customer.takeIf { plate != null },
+        receipt.vehicleModel?.takeIf { it.isNotBlank() },
+    )
+
 @Composable
 private fun HistoryMessage(messageRes: Int) {
-    Text(
-        stringResource(messageRes),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-        style = OtoType.Body,
-        color = InkMuted,
-    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+    ) {
+        Text(
+            text = stringResource(messageRes),
+            style = OtoType.Body,
+            color = InkMuted,
+        )
+    }
 }
 
 @Composable
 private fun HistoryErrorDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        title = { Text(stringResource(R.string.history_title), style = OtoType.Title) },
-        text = { Text(message, style = OtoType.Body) },
+        shape = RoundedCornerShape(4.dp),
+        containerColor = Paper,
+        title = {
+            Text(
+                text = stringResource(R.string.history_title),
+                style = OtoType.ScreenTitle,
+                color = Ink,
+            )
+        },
+        text = {
+            Text(text = message, style = OtoType.Body, color = InkMuted)
+        },
         confirmButton = {
             OtoButton(
                 label = stringResource(R.string.history_dismiss_error),
                 onClick = onDismiss,
                 style = OtoButtonStyle.Primary,
-                modifier = Modifier.fillMaxWidth(),
-                height = 56.dp,
             )
         },
     )

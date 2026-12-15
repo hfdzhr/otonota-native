@@ -5,6 +5,8 @@ import id.otonota.nativeapp.domain.ServiceCategory
 
 /** First-run default catalog, used only when the persisted catalog key is absent. */
 internal object DefaultCatalog {
+    const val MAX_CASHIER_PICKS = 6
+
     val items: List<CatalogItem> = listOf(
         CatalogItem("oil-engine", "Ganti Oli Mesin", 55_000, ServiceCategory.OIL),
         CatalogItem("oil-gear", "Ganti Oli Gardan", 20_000, ServiceCategory.OIL),
@@ -16,5 +18,14 @@ internal object DefaultCatalog {
         CatalogItem("battery", "Ganti Aki Kering", 250_000, ServiceCategory.BATTERY),
         CatalogItem("wash", "Cuci Motor", 15_000, ServiceCategory.WASH),
         CatalogItem("on-site", "Servis Panggilan", 35_000, ServiceCategory.ON_SITE),
+    )
+
+    val defaultCashierPickIds: List<String> = listOf(
+        "oil-engine",
+        "oil-gear",
+        "service-light",
+        "service-heavy",
+        "chain-set",
+        "battery",
     )
 }

@@ -7,12 +7,11 @@ import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
 import id.otonota.nativeapp.domain.PrintResult
-import id.otonota.nativeapp.domain.Receipt
-import id.otonota.nativeapp.domain.ReceiptItem
 import id.otonota.nativeapp.domain.ReceiptPrinter
 import id.otonota.nativeapp.domain.ReceiptRepository
 import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.store.CatalogStore
+import id.otonota.nativeapp.store.DefaultCatalog
 import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import id.otonota.nativeapp.ui.print.messageRes
@@ -55,6 +54,11 @@ class CashierViewModel(
         viewModelScope.launch {
             catalogStore.catalog.collect { catalog ->
                 _uiState.update { it.copy(catalog = catalog) }
+            }
+        }
+        viewModelScope.launch {
+            catalogStore.cashierPicks.collect { pickIds ->
+                _uiState.update { it.copy(cashierPickIds = pickIds) }
             }
         }
         viewModelScope.launch {
@@ -105,14 +109,9 @@ class CashierViewModel(
     fun print() {
         if (_uiState.value.isPrinting || !validatePrint()) return
         val state = _uiState.value
-        val receipt = Receipt(
+        val receipt = state.draftReceipt(
             id = UUID.randomUUID().toString(),
             createdAt = LocalDateTime.now(),
-            items = state.lines.map { ReceiptItem(it.item.name, it.item.price, it.quantity) },
-            totalAmount = state.total,
-            customerName = state.customerName.trim().ifEmpty { null },
-            plateNumber = state.plateNumber.trim().ifEmpty { null },
-            vehicleModel = state.bikeModel.trim().ifEmpty { null },
         )
         _uiState.update { it.copy(isPrinting = true) }
         viewModelScope.launch {
@@ -127,7 +126,13 @@ class CashierViewModel(
                             // Receipt already printed; still reset cart and open Success screen.
                         }
                         _uiState.update {
-                            it.copy(lines = emptyList(), plateNumber = "", bikeModel = "", customerName = "")
+                            it.copy(
+                                lines = emptyList(),
+                                linePriceEditor = null,
+                                plateNumber = "",
+                                bikeModel = "",
+                                customerName = "",
+                            )
                         }
                         _events.send(CashierEvent.Printed(receipt.totalAmount))
                     }
@@ -167,13 +172,17 @@ class CashierViewModel(
     /** Drops the line entirely once the quantity would reach zero. */
     fun decrement(itemId: String) {
         _uiState.update { state ->
+            val lines = state.lines.mapNotNull { line ->
+                when {
+                    line.item.id != itemId -> line
+                    line.quantity > 1 -> line.withQuantity(line.quantity - 1)
+                    else -> null
+                }
+            }
             state.copy(
-                lines = state.lines.mapNotNull { line ->
-                    when {
-                        line.item.id != itemId -> line
-                        line.quantity > 1 -> line.withQuantity(line.quantity - 1)
-                        else -> null
-                    }
+                lines = lines,
+                linePriceEditor = state.linePriceEditor?.takeIf { editor ->
+                    lines.any { it.item.id == editor.itemId }
                 },
             )
         }
@@ -181,12 +190,55 @@ class CashierViewModel(
 
     fun removeLine(itemId: String) {
         _uiState.update { state ->
-            state.copy(lines = state.lines.filterNot { it.item.id == itemId })
+            state.copy(
+                lines = state.lines.filterNot { it.item.id == itemId },
+                linePriceEditor = state.linePriceEditor?.takeUnless { it.itemId == itemId },
+            )
         }
     }
 
     fun clearCart() {
-        _uiState.update { it.copy(lines = emptyList()) }
+        _uiState.update { it.copy(lines = emptyList(), linePriceEditor = null) }
+    }
+
+    fun openLinePriceEditor(itemId: String) {
+        _uiState.update { state ->
+            val line = state.lineOf(itemId) ?: return@update state
+            state.copy(linePriceEditor = LinePriceEditorState(itemId, line.unitPrice.toString()))
+        }
+    }
+
+    fun updateLinePriceInput(value: String) {
+        _uiState.update { state ->
+            val editor = state.linePriceEditor ?: return@update state
+            state.copy(
+                linePriceEditor = editor.copy(
+                    priceInput = value.filter(Char::isDigit).take(CatalogEditorState.MAX_PRICE_DIGITS),
+                    priceErrorRes = null,
+                ),
+            )
+        }
+    }
+
+    fun saveLinePrice() {
+        _uiState.update { state ->
+            val editor = state.linePriceEditor ?: return@update state
+            val price = editor.parsedPrice
+            if (price == null || price <= 0L) {
+                state.copy(linePriceEditor = editor.copy(priceErrorRes = R.string.line_price_invalid))
+            } else {
+                state.copy(
+                    lines = state.lines.map { line ->
+                        if (line.item.id == editor.itemId) line.copy(unitPrice = price) else line
+                    },
+                    linePriceEditor = null,
+                )
+            }
+        }
+    }
+
+    fun dismissLinePriceEditor() {
+        _uiState.update { it.copy(linePriceEditor = null) }
     }
 
     fun updatePlateNumber(raw: String) {
@@ -201,8 +253,45 @@ class CashierViewModel(
         _uiState.update { it.copy(customerName = value) }
     }
 
-    fun openAddCatalogItem() {
-        _uiState.update { it.copy(catalogEditor = CatalogEditorState()) }
+    fun updateCatalogSearchQuery(query: String) {
+        _uiState.update { it.copy(catalogSearchQuery = query) }
+    }
+
+    fun openAddCatalogItem(prefillName: String = "") {
+        _uiState.update {
+            it.copy(
+                catalogEditor = CatalogEditorState(
+                    name = prefillName.trim().take(CatalogEditorState.MAX_NAME_LENGTH),
+                ),
+            )
+        }
+    }
+
+    fun toggleCashierPick(itemId: String) {
+        val state = _uiState.value
+        val activeIds = state.cashierPicks.map { it.id }
+        val updated = if (itemId in activeIds) {
+            activeIds.filterNot { it == itemId }
+        } else {
+            if (activeIds.size >= DefaultCatalog.MAX_CASHIER_PICKS) {
+                _events.trySend(CashierEvent.Error(R.string.cashier_picks_limit_reached))
+                return
+            }
+            if (state.catalog.none { it.id == itemId }) return
+            activeIds + itemId
+        }
+        persistCashierPicks(updated)
+    }
+
+    fun moveCashierPick(itemId: String, moveUp: Boolean) {
+        val activeIds = _uiState.value.cashierPicks.map { it.id }.toMutableList()
+        val index = activeIds.indexOf(itemId)
+        val target = index + if (moveUp) -1 else 1
+        if (index < 0 || target !in activeIds.indices) return
+        val swapped = activeIds[target]
+        activeIds[target] = activeIds[index]
+        activeIds[index] = swapped
+        persistCashierPicks(activeIds)
     }
 
     fun openEditCatalogItem(item: CatalogItem) {
@@ -245,10 +334,15 @@ class CashierViewModel(
         val target = state.pendingDeleteItem ?: return
         if (state.isDeletingCatalogItem) return
         val updatedCatalog = state.catalog.filterNot { it.id == target.id }
+        val updatedPicks = state.cashierPickIds.filterNot { it == target.id }
+        val picksChanged = updatedPicks.size != state.cashierPickIds.size
         _uiState.update { it.copy(isDeletingCatalogItem = true) }
         persistCatalogChange(
             updatedCatalog = updatedCatalog,
             onSuccess = {
+                if (picksChanged) {
+                    persistCashierPicks(updatedPicks)
+                }
                 _uiState.update {
                     it.copy(
                         pendingDeleteItem = null,
@@ -327,7 +421,12 @@ class CashierViewModel(
         persistCatalogChange(
             updatedCatalog = updatedCatalog,
             onSuccess = {
-                _uiState.update { it.copy(catalogEditor = null) }
+                _uiState.update {
+                    it.copy(
+                        catalogEditor = null,
+                        catalogSearchQuery = if (editor.isEditing) it.catalogSearchQuery else "",
+                    )
+                }
                 if (!editor.isEditing) {
                     addItem(item)
                 }
@@ -336,6 +435,18 @@ class CashierViewModel(
                 _uiState.update { it.copy(catalogEditor = it.catalogEditor?.copy(isSaving = false)) }
             },
         )
+    }
+
+    private fun persistCashierPicks(updatedPicks: List<String>) {
+        viewModelScope.launch {
+            try {
+                catalogStore.saveCashierPicks(updatedPicks)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(CashierEvent.Error(R.string.catalog_save_failed))
+            }
+        }
     }
 
     private fun persistCatalogChange(

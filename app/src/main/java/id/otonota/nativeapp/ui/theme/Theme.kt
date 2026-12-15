@@ -1,51 +1,55 @@
 package id.otonota.nativeapp.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// No dynamicColorScheme on purpose: the brand palette is a fixed visual anchor
+// No dynamicColorScheme on purpose: the coupon stock is a fixed visual anchor
 // for the cashier, so wallpaper-based colours are never used.
-private val OtoNotaLightColors = lightColorScheme(
-    primary = GreenAction,
-    onPrimary = Color.White,
-    primaryContainer = GreenLight,
-    onPrimaryContainer = GreenDark,
-    secondary = Amber,
-    onSecondary = Color.White,
-    secondaryContainer = AmberLight,
-    onSecondaryContainer = AmberDark,
-    background = Canvas,
+private val OtoNotaColors = lightColorScheme(
+    primary = BrandDeep,
+    onPrimary = Paper,
+    primaryContainer = BrandWash,
+    onPrimaryContainer = BrandDeep,
+    secondary = Carbon,
+    onSecondary = Paper,
+    secondaryContainer = CarbonCopy,
+    onSecondaryContainer = Carbon,
+    tertiary = Brand,
+    onTertiary = Ink,
+    tertiaryContainer = BrandWash,
+    onTertiaryContainer = BrandDeep,
+    background = Ground,
     onBackground = Ink,
-    surface = Surface,
+    surface = Paper,
     onSurface = Ink,
-    surfaceVariant = SurfaceVariant,
+    surfaceVariant = HairlineSoft,
     onSurfaceVariant = InkMuted,
-    outline = Outline,
-    outlineVariant = OutlineSoft,
-    error = AlertRed,
-    onError = Color.White,
-    errorContainer = AlertRedLight,
-    onErrorContainer = AlertRed,
+    outline = Hairline,
+    outlineVariant = HairlineSoft,
+    error = StampRed,
+    onError = Paper,
+    errorContainer = StampRedWash,
+    onErrorContainer = StampRedDeep,
 )
 
-// Rounded-corner language from DESIGN.md: 12dp chips, 16dp controls, 24dp cards.
+// Coupon stock is crisp. Corners stay at ticket-square: 4dp for stock, 6dp for
+// a dialog, never the 20–24dp rounding the previous system used.
 val OtoNotaShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(3.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(6.dp),
+    extraLarge = RoundedCornerShape(6.dp),
 )
 
 @Composable
 fun OtoNotaTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = OtoNotaLightColors,
+        colorScheme = OtoNotaColors,
         typography = OtoNotaTypography,
         shapes = OtoNotaShapes,
         content = content,

@@ -5,42 +5,43 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import id.otonota.nativeapp.ui.theme.Surface
+import id.otonota.nativeapp.ui.theme.CarbonCopyEdge
 
 /**
- * The signature torn-paper edge of the thermal receipt. It fills the container's
- * own colour into zigzag teeth so the shape reads as negative space, and it is
- * never reused as a general divider (DESIGN.md).
+ * Dashed perforation: the tear line that separates one coupon from the next, and
+ * the top and bottom edge of the carbon copy. Drawn rather than imaged so it
+ * stays hairline-crisp at any density. It belongs to coupon separation only —
+ * never a general divider.
  */
 @Composable
-fun ReceiptEdge(
+fun PerforationRule(
     modifier: Modifier = Modifier,
-    color: Color = Surface,
-    height: Dp = 8.dp,
-    toothWidth: Dp = 12.dp,
+    color: Color = CarbonCopyEdge,
+    dash: Dp = 7.dp,
+    gap: Dp = 5.dp,
+    thickness: Dp = 1.5.dp,
 ) {
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(height),
+            .height(thickness),
     ) {
-        val teeth = (size.width / toothWidth.toPx()).toInt().coerceAtLeast(2)
-        val step = size.width / teeth
-        val path = Path().apply {
-            moveTo(0f, 0f)
-            var x = 0f
-            repeat(teeth) {
-                lineTo(x + step / 2f, size.height)
-                lineTo(x + step, 0f)
-                x += step
-            }
-            lineTo(size.width, 0f)
-            close()
+        val dashPx = dash.toPx()
+        val gapPx = gap.toPx()
+        val strokeWidth = size.height
+        var x = 0f
+        while (x < size.width) {
+            drawLine(
+                color = color,
+                start = Offset(x, strokeWidth / 2f),
+                end = Offset((x + dashPx).coerceAtMost(size.width), strokeWidth / 2f),
+                strokeWidth = strokeWidth,
+            )
+            x += dashPx + gapPx
         }
-        drawPath(path, color)
     }
 }

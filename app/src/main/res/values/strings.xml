@@ -1,43 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Voice: plain Indonesian, sentence case, no shouting. The type system applies
+    uppercase where a label needs it, so these strings stay readable on their own.
+-->
 <resources>
     <string name="app_name">OtoNota</string>
+    <string name="app_monogram">ON</string>
 
     <!-- App bar -->
     <string name="action_history">Riwayat</string>
-    <string name="action_printer_settings">Pengaturan printer</string>
+    <string name="action_printer_settings">Pengaturan</string>
     <string name="action_back">Kembali</string>
 
-    <!-- Printer status pill -->
+    <!-- Printer line in the header -->
     <string name="printer_default_name">Printer</string>
     <string name="printer_status_selected">Printer: %1$s</string>
-    <string name="printer_status_not_selected">Printer Belum Dipilih (Ketuk di sini)</string>
+    <string name="printer_status_not_selected">Printer belum dipilih — ketuk untuk memilih</string>
 
-    <!-- Vehicle info -->
-    <string name="section_vehicle">DATA KENDARAAN</string>
-    <string name="field_plate">Nomor Polisi</string>
+    <!-- Vehicle coupon -->
+    <string name="section_vehicle">Kendaraan</string>
+    <string name="field_plate">Nomor plat (opsional)</string>
     <string name="field_plate_hint">B 1234 XYZ</string>
-    <string name="field_bike">Jenis Motor</string>
+    <string name="field_bike">Jenis motor</string>
     <string name="field_bike_hint">Vario, Beat, NMAX</string>
-    <string name="field_customer">Nama Pelanggan (opsional)</string>
+    <string name="field_customer">Pelanggan</string>
     <string name="field_customer_hint">Boleh dikosongkan</string>
 
     <!-- Service catalog and receipt -->
-    <string name="section_service">PILIH LAYANAN</string>
-    <string name="catalog_manage">ATUR</string>
-    <string name="catalog_manage_done">SELESAI</string>
-    <string name="catalog_add_tile">Tambah Layanan</string>
+    <string name="section_service">Pilihan Kasir</string>
+    <string name="cashier_all_services">Semua layanan</string>
+    <string name="cashier_picks_manage_title">Atur pilihan</string>
+    <string name="cashier_picks_counter">Pilihan Kasir: %1$d/%2$d</string>
+    <string name="cashier_picks_helper">Tandai layanan yang tampil di Kasir. Gunakan tombol panah untuk mengatur urutannya.</string>
+    <string name="cashier_picks_pin">Tampilkan</string>
+    <string name="cashier_picks_unpin">Lepas</string>
+    <string name="cashier_picks_order_badge">Pilihan %1$d</string>
+    <string name="cashier_picks_move_up_desc">Naikkan %1$s</string>
+    <string name="cashier_picks_move_down_desc">Turunkan %1$s</string>
+    <string name="cashier_picks_limit_reached">Maksimal enam Pilihan Kasir. Lepas satu pilihan terlebih dahulu.</string>
+    <string name="cashier_picks_empty_title">Belum ada Pilihan Kasir</string>
+    <string name="cashier_picks_empty_hint">Ketuk “Atur” untuk memilih layanan yang tampil di sini, atau buka “Semua layanan”.</string>
+    <string name="cashier_extra_selected_label">Tambahan dari Semua layanan</string>
+    <string name="service_add_button">Tambah</string>
+    <string name="service_add_desc">Tambah %1$s</string>
+    <string name="service_quantity_desc">Jumlah %1$s: %2$d</string>
+    <string name="all_services_search_label">Cari layanan atau sparepart</string>
+    <string name="all_services_search_hint">Ketik sebagian nama</string>
+    <string name="all_services_search_clear">Hapus pencarian</string>
+    <string name="all_services_create_entry">Buat entri baru</string>
+    <string name="all_services_manage">Kelola</string>
+    <string name="all_services_manage_done">Selesai</string>
+    <string name="all_services_edit_action">Ubah</string>
+    <string name="all_services_edit_desc">Ubah %1$s</string>
+    <string name="all_services_empty_search_title">Belum ditemukan</string>
+    <string name="all_services_empty_search_hint">Coba nama lain atau buat entri baru di atas.</string>
+    <string name="all_services_selected_summary">%1$d dipilih · Total tagihan</string>
+    <string name="all_services_done">Selesai</string>
+    <string name="catalog_manage">Atur</string>
+    <string name="catalog_manage_done">Selesai</string>
+    <string name="catalog_add_tile">Tambah layanan</string>
+    <string name="catalog_quantity_note">%1$d × %2$s</string>
+    <string name="catalog_quantity_decrease_desc">Kurangi jumlah %1$s</string>
+    <string name="catalog_quantity_increase_desc">Tambah jumlah %1$s</string>
+    <string name="line_price_edit_action">Ubah harga</string>
+    <string name="line_price_edit_desc">Ubah harga %1$s untuk struk ini</string>
+    <string name="line_price_title">Ubah harga %1$s</string>
+    <string name="line_price_catalog_hint">Harga bawaan %1$s. Perubahan ini hanya untuk struk ini.</string>
+    <string name="line_price_field">Harga pada struk ini</string>
+    <string name="line_price_save">Simpan harga</string>
+    <string name="line_price_invalid">Harga harus lebih dari Rp 0.</string>
     <string name="catalog_delete_action_desc">Hapus %1$s</string>
-    <string name="catalog_empty_hint">Belum ada layanan di katalog. Ketuk Tambah Layanan untuk mengisi daftar.</string>
-    <string name="catalog_add_title">Tambah Layanan</string>
-    <string name="catalog_edit_title">Ubah Layanan</string>
-    <string name="catalog_field_name">Nama Layanan</string>
-    <string name="catalog_field_name_hint">Contoh: Ganti Kampas Rem</string>
+    <string name="catalog_empty_title">Belum ada layanan</string>
+    <string name="catalog_empty_hint">Ketuk “Tambah layanan” untuk mengisi daftar.</string>
+    <string name="catalog_add_title">Tambah layanan</string>
+    <string name="catalog_edit_title">Ubah layanan</string>
+    <string name="catalog_field_name">Nama layanan</string>
+    <string name="catalog_field_name_hint">Contoh: Ganti kampas rem</string>
     <string name="catalog_name_thermal_hint">Di struk 58 mm, nama panjang terpotong setelah ~20 huruf.</string>
-    <string name="catalog_field_price">Harga (Rp)</string>
+    <string name="catalog_field_price">Harga</string>
     <string name="catalog_field_price_hint">Contoh: 45000</string>
-    <string name="catalog_field_category">Kategori Warna</string>
-    <string name="catalog_save">SIMPAN</string>
-    <string name="catalog_cancel">BATAL</string>
+    <string name="catalog_field_category">Kategori</string>
+    <string name="catalog_save">Simpan</string>
+    <string name="catalog_save_and_add">Simpan &amp; tambah</string>
+    <string name="catalog_cancel">Batal</string>
     <string name="catalog_error_name_empty">Nama layanan wajib diisi.</string>
     <string name="catalog_error_name_duplicate">Nama layanan sudah ada di daftar.</string>
     <string name="catalog_error_price_invalid">Harga wajib diisi dan lebih dari Rp 0.</string>
@@ -49,84 +94,87 @@
     <string name="category_on_site">Panggilan</string>
     <string name="category_service">Servis</string>
     <string name="category_other">Lainnya</string>
-    <string name="catalog_delete_title">Hapus Layanan?</string>
+    <string name="catalog_delete_title">Hapus layanan?</string>
     <string name="catalog_delete_message">%1$s akan dihapus dari Katalog Layanan. Struk yang sudah tercetak tidak berubah.</string>
-    <string name="catalog_confirm_delete">HAPUS</string>
-    <string name="catalog_cancel_delete">BATAL</string>
-    <string name="receipt_header">DAFTAR STRUK BELANJA</string>
-    <string name="receipt_unit_price">%1$s / item</string>
+    <string name="catalog_confirm_delete">Hapus</string>
+    <string name="catalog_cancel_delete">Batal</string>
+    <string name="receipt_header">Struk</string>
     <plurals name="receipt_item_count">
         <item quantity="other">%1$d item</item>
     </plurals>
-    <string name="receipt_empty_title">Belum ada layanan</string>
-    <string name="receipt_empty_body">Ketuk kartu layanan di atas untuk menambahkan ke struk.</string>
+    <string name="receipt_empty_title">Struk masih kosong</string>
+    <string name="receipt_empty_body">Ketuk layanan di atas untuk menambahkannya ke struk.</string>
 
     <!-- Bottom bar -->
-    <string name="total_label">TOTAL</string>
-    <string name="action_print">CETAK STRUK</string>
+    <string name="total_label">Total tagihan</string>
+    <string name="action_print">Cetak struk</string>
+    <string name="action_printing">Mencetak…</string>
     <string name="print_empty_cart">Tambahkan layanan sebelum mencetak struk.</string>
-    <string name="print_invalid_plate">Nomor Polisi tidak valid. Contoh: B 1234 XYZ.</string>
+    <string name="print_invalid_plate">Nomor plat tidak valid. Contoh: B 1234 XYZ.</string>
 
     <!-- Success and change calculator -->
-    <string name="success_printed">STRUK TERCETAK</string>
-    <string name="success_printed_detail">Struk berhasil dicetak. Hitung Kembalian di bawah ini.</string>
-    <string name="success_total_label">TOTAL TAGIHAN</string>
-    <string name="success_received_label">Uang Diterima</string>
+    <string name="success_printed">Struk tercetak</string>
+    <string name="success_printed_detail">Struk sudah keluar dari printer.</string>
+    <string name="success_total_label">Total tagihan</string>
+    <string name="success_received_label">Uang diterima</string>
     <string name="success_received_hint">Masukkan jumlah uang</string>
-    <string name="success_change_label">KEMBALIAN</string>
-    <string name="success_shortfall">Uang Diterima kurang dari Total Tagihan.</string>
-    <string name="success_new_transaction">TRANSAKSI BARU</string>
-
-    <!-- Placeholders for tickets that are not implemented yet -->
-    <string name="message_history_not_ready">Riwayat struk menyusul di tahap berikutnya.</string>
+    <string name="success_change_label">Kembalian</string>
+    <string name="success_shortfall">Uang diterima kurang dari total tagihan.</string>
+    <string name="success_new_transaction">Transaksi baru</string>
 
     <!-- Receipt history -->
-    <string name="history_title">Riwayat Struk</string>
+    <string name="history_title">Riwayat struk</string>
     <string name="history_previous_month">Bulan sebelumnya</string>
     <string name="history_next_month">Bulan berikutnya</string>
-    <string name="history_summary_title">RINGKASAN BULANAN</string>
+    <string name="history_summary_title">Ringkasan bulanan</string>
     <plurals name="history_receipt_count">
         <item quantity="other">%1$d struk</item>
     </plurals>
-    <string name="history_search_label">CARI STRUK</string>
-    <string name="history_search_hint">Nomor Polisi, Pelanggan, atau Jenis Motor</string>
-    <string name="history_list_title">DAFTAR STRUK</string>
+    <string name="history_search_label">Cari struk</string>
+    <string name="history_search_hint">Nomor plat, pelanggan, atau jenis motor</string>
+    <string name="history_list_title">Daftar struk</string>
     <string name="history_empty_month">Belum ada struk pada bulan ini.</string>
     <string name="history_empty_search">Tidak ada struk yang cocok dengan pencarian.</string>
     <string name="history_loading">Memuat Riwayat Struk…</string>
     <string name="history_load_error">Gagal memuat Riwayat Struk. Coba pilih bulan lain lalu kembali.</string>
     <string name="history_delete_error">Gagal menghapus struk. Coba lagi.</string>
-    <string name="history_print_again">CETAK ULANG</string>
-    <string name="history_delete">HAPUS STRUK</string>
-    <string name="history_delete_title">Hapus Struk?</string>
+    <string name="history_print_again">Cetak ulang</string>
+    <string name="history_delete">Hapus struk</string>
+    <string name="history_delete_title">Hapus struk?</string>
     <string name="history_delete_message">Struk dengan Waktu Transaksi %1$s akan dihapus permanen dari Riwayat Struk.</string>
-    <string name="history_no_plate">Tanpa Nomor Polisi</string>
-    <string name="history_confirm_delete">HAPUS</string>
-    <string name="history_cancel_delete">BATAL</string>
-    <string name="history_dismiss_error">TUTUP</string>
-    <string name="history_transaction_time">Waktu Transaksi: %1$s</string>
+    <string name="history_no_plate">Tanpa nomor plat</string>
+    <string name="history_confirm_delete">Hapus</string>
+    <string name="history_cancel_delete">Batal</string>
+    <string name="history_dismiss_error">Tutup</string>
 
-    <!-- Printer settings -->
-    <string name="printer_settings_title">Pengaturan Printer</string>
-    <string name="printer_saved_section">PRINTER TERSIMPAN</string>
+    <!-- Settings: shop profile and printer -->
+    <string name="printer_settings_title">Pengaturan</string>
+    <string name="shop_profile_section">Profil bengkel</string>
+    <string name="shop_name_label">Nama bengkel</string>
+    <string name="shop_name_hint">Contoh: Bengkel Maju Jaya</string>
+    <string name="shop_name_save">Simpan nama bengkel</string>
+    <string name="shop_profile_saved">Nama bengkel disimpan.</string>
+    <string name="shop_profile_save_failed">Gagal menyimpan nama bengkel.</string>
+    <string name="printer_saved_section">Printer tersimpan</string>
     <string name="printer_saved_none">Belum ada printer dipilih</string>
     <string name="printer_saved_status_note">Dipilih sebagai tujuan cetak</string>
-    <string name="printer_paired_section">PERANGKAT TERPASANG</string>
-    <string name="printer_refresh">MUAT ULANG</string>
+    <string name="printer_paired_section">Perangkat terpasang</string>
+    <string name="printer_refresh">Muat ulang</string>
     <string name="printer_permission_title">Izin Bluetooth diperlukan</string>
     <string name="printer_permission_body">OtoNota butuh izin Bluetooth untuk membaca daftar printer yang sudah dipasangkan di HP.</string>
-    <string name="printer_grant_permission">IZINKAN BLUETOOTH</string>
-    <string name="printer_open_app_settings">BUKA PENGATURAN</string>
+    <string name="printer_grant_permission">Izinkan Bluetooth</string>
+    <string name="printer_open_app_settings">Buka pengaturan</string>
     <string name="printer_bluetooth_unavailable">Perangkat ini tidak mendukung Bluetooth.</string>
     <string name="printer_bluetooth_disabled_title">Bluetooth belum aktif</string>
-    <string name="printer_bluetooth_disabled_body">Aktifkan Bluetooth di pengaturan HP, lalu ketuk MUAT ULANG.</string>
+    <string name="printer_bluetooth_disabled_body">Aktifkan Bluetooth di pengaturan HP, lalu ketuk “Muat ulang”.</string>
     <string name="printer_paired_empty_title">Belum ada printer terpasang</string>
-    <string name="printer_paired_empty_body">Pasangkan printer thermal lewat Pengaturan Bluetooth HP terlebih dahulu, lalu ketuk MUAT ULANG.</string>
-    <string name="printer_selected_badge">DIPILIH</string>
+    <string name="printer_paired_empty_body">Pasangkan printer thermal lewat pengaturan Bluetooth HP terlebih dahulu, lalu ketuk “Muat ulang”.</string>
+    <string name="printer_selected_badge">Dipilih</string>
 
     <!-- Printer and Bluetooth permission errors -->
-    <string name="printer_not_selected">Printer belum dipilih. Silakan pilih printer di Pengaturan.</string>
+    <string name="printer_not_selected">Printer belum dipilih. Pilih printer di Pengaturan.</string>
     <string name="bluetooth_permission_denied">OtoNota butuh izin Bluetooth untuk mencetak struk. Buka Pengaturan > Aplikasi > OtoNota > Izin, lalu aktifkan izin Bluetooth.</string>
     <string name="printer_timeout">Printer tidak merespons. Coba lagi.</string>
     <string name="printer_io_error">Gagal mengirim ke printer. Periksa koneksi Bluetooth.</string>
+
 </resources>

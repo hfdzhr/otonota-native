@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
  */
 enum class OtoGlyph {
     ArrowBack,
+    ArrowUp,
+    ArrowDown,
+    Close,
     Check,
     ChevronRight,
     Plus,
@@ -63,6 +66,21 @@ fun OtoIcon(
                 drawLine(tint, Offset(w * 0.72f, cy), Offset(w * 0.28f, cy), sw, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.48f, h * 0.28f), Offset(w * 0.28f, cy), sw, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.28f, cy), Offset(w * 0.48f, h * 0.72f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.ArrowUp -> {
+                drawLine(tint, Offset(w * 0.24f, h * 0.62f), Offset(cx, h * 0.36f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(cx, h * 0.36f), Offset(w * 0.76f, h * 0.62f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.ArrowDown -> {
+                drawLine(tint, Offset(w * 0.24f, h * 0.38f), Offset(cx, h * 0.64f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(cx, h * 0.64f), Offset(w * 0.76f, h * 0.38f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Close -> {
+                drawLine(tint, Offset(w * 0.28f, h * 0.28f), Offset(w * 0.72f, h * 0.72f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.72f, h * 0.28f), Offset(w * 0.28f, h * 0.72f), sw, StrokeCap.Round)
             }
 
             OtoGlyph.Check -> {

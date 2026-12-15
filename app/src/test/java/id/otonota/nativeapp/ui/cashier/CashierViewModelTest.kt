@@ -175,6 +175,74 @@ class CashierViewModelTest {
     }
 
     @Test
+    fun `changing a service price affects this Struk without changing Katalog Layanan`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.addItem(oil)
+
+        viewModel.openLinePriceEditor(oil.id)
+        assertEquals("55000", viewModel.uiState.value.linePriceEditor?.priceInput)
+        viewModel.updateLinePriceInput("Rp 65.000")
+        viewModel.saveLinePrice()
+
+        assertEquals(55_000L, catalogStore.items.value.first().price)
+        assertEquals(65_000L, viewModel.uiState.value.lines.single().unitPrice)
+        assertEquals(130_000L, viewModel.uiState.value.total)
+        assertEquals(65_000L, viewModel.uiState.value.draftReceipt().items.single().price)
+        viewModel.increment(oil.id)
+        assertEquals(195_000L, viewModel.uiState.value.total)
+
+        viewModel.print()
+
+        assertEquals(65_000L, receiptPrinter.printed.single().items.single().price)
+        assertEquals(receiptPrinter.printed.single(), receiptRepository.saved.single())
+        assertEquals(195_000L, receiptPrinter.printed.single().totalAmount)
+    }
+
+    @Test
+    fun `invalid price does not replace the active price and cancel keeps the line`() {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.openLinePriceEditor(oil.id)
+
+        viewModel.updateLinePriceInput("0")
+        viewModel.saveLinePrice()
+
+        assertEquals(R.string.line_price_invalid, viewModel.uiState.value.linePriceEditor?.priceErrorRes)
+        assertEquals(55_000L, viewModel.uiState.value.total)
+        viewModel.dismissLinePriceEditor()
+        assertEquals(null, viewModel.uiState.value.linePriceEditor)
+        assertEquals(55_000L, viewModel.uiState.value.lines.single().unitPrice)
+    }
+
+    @Test
+    fun `removing an edited service closes its price editor`() {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.openLinePriceEditor(oil.id)
+
+        viewModel.decrement(oil.id)
+
+        assertEquals(null, viewModel.uiState.value.linePriceEditor)
+        assertTrue(viewModel.uiState.value.lines.isEmpty())
+    }
+
+    @Test
+    fun `removing a service then adding it again restores the catalog price`() {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.openLinePriceEditor(oil.id)
+        viewModel.updateLinePriceInput("65000")
+        viewModel.saveLinePrice()
+
+        viewModel.decrement(oil.id)
+        viewModel.addItem(oil)
+
+        assertEquals(55_000L, viewModel.uiState.value.lines.single().unitPrice)
+        assertEquals(55_000L, viewModel.uiState.value.total)
+    }
+
+    @Test
     fun `total sums every line`() {
         val viewModel = viewModel()
 
@@ -268,6 +336,59 @@ class CashierViewModelTest {
         assertEquals(1, viewModel.uiState.value.lines.size)
         assertEquals(created, viewModel.uiState.value.lines.single().item)
         assertEquals(1, viewModel.uiState.value.lines.single().quantity)
+        assertTrue(created.id !in viewModel.uiState.value.cashierPickIds)
+    }
+
+    @Test
+    fun `pilihan kasir supports pinning up to six, unpinning without deleting catalog, and reordering`() = runTest {
+        val extra = (1..6).map { idx ->
+            CatalogItem("extra-$idx", "Layanan $idx", 10_000L * idx, ServiceCategory.SERVICE)
+        }
+        val store = FakeCatalogStore(
+            initial = listOf(oil, wash) + extra,
+            initialPicks = listOf(oil.id, wash.id, "extra-1", "extra-2", "extra-3", "extra-4"),
+        )
+        val viewModel = CashierViewModel(store, shopProfileStore, printerStore, receiptPrinter, receiptRepository)
+
+        viewModel.toggleCashierPick("extra-5")
+        assertEquals(CashierEvent.Error(R.string.cashier_picks_limit_reached), viewModel.events.first())
+        assertEquals(6, viewModel.uiState.value.cashierPickIds.size)
+
+        viewModel.toggleCashierPick(wash.id)
+        assertEquals(listOf(oil.id, "extra-1", "extra-2", "extra-3", "extra-4"), viewModel.uiState.value.cashierPickIds)
+        assertTrue(viewModel.uiState.value.catalog.any { it.id == wash.id })
+
+        viewModel.toggleCashierPick("extra-5")
+        assertEquals(listOf(oil.id, "extra-1", "extra-2", "extra-3", "extra-4", "extra-5"), viewModel.uiState.value.cashierPickIds)
+
+        viewModel.moveCashierPick("extra-1", moveUp = true)
+        assertEquals(listOf("extra-1", oil.id, "extra-2", "extra-3", "extra-4", "extra-5"), viewModel.uiState.value.cashierPickIds)
+
+        viewModel.moveCashierPick("extra-1", moveUp = false)
+        assertEquals(listOf(oil.id, "extra-1", "extra-2", "extra-3", "extra-4", "extra-5"), viewModel.uiState.value.cashierPickIds)
+    }
+
+    @Test
+    fun `deleting a pinned service also removes it from Pilihan Kasir`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(oil.id in viewModel.uiState.value.cashierPickIds)
+
+        viewModel.requestDeleteCatalogItem(oil)
+        viewModel.confirmDeleteCatalogItem()
+
+        assertTrue(oil.id !in viewModel.uiState.value.cashierPickIds)
+        assertEquals(listOf(wash.id), viewModel.uiState.value.cashierPickIds)
+    }
+
+    @Test
+    fun `search filters catalog and pre-fills new catalog entry name`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.updateCatalogSearchQuery("oli")
+        assertEquals(listOf(oil), viewModel.uiState.value.filteredCatalog)
+
+        viewModel.openAddCatalogItem(prefillName = "Rantai Tipe A")
+        assertEquals("Rantai Tipe A", viewModel.uiState.value.catalogEditor?.name)
     }
 
     @Test
@@ -402,14 +523,24 @@ class CashierViewModelTest {
         override suspend fun delete(receiptId: String) = Unit
     }
 
-    private class FakeCatalogStore(initial: List<CatalogItem>) : CatalogStore {
+    private class FakeCatalogStore(
+        initial: List<CatalogItem>,
+        initialPicks: List<String> = initial.take(6).map { it.id },
+    ) : CatalogStore {
         val items = MutableStateFlow(initial)
+        val picks = MutableStateFlow(initialPicks)
         var throwOnSave: Throwable? = null
         override val catalog = items
+        override val cashierPicks = picks
 
         override suspend fun save(items: List<CatalogItem>) {
             throwOnSave?.let { throw it }
             this.items.value = items
+        }
+
+        override suspend fun saveCashierPicks(ids: List<String>) {
+            throwOnSave?.let { throw it }
+            this.picks.value = ids
         }
     }
 
