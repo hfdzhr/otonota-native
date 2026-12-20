@@ -177,4 +177,105 @@
     <string name="printer_timeout">Printer tidak merespons. Coba lagi.</string>
     <string name="printer_io_error">Gagal mengirim ke printer. Periksa koneksi Bluetooth.</string>
 
+    <!-- Redesign: Kasir pill-floating, Pembayaran, Rekening, dan Gambar Struk -->
+    <string name="cashier_subtitle">Kasir Bengkel</string>
+    <string name="printer_change_action">Ganti</string>
+    <string name="step_vehicle">1. Kendaraan</string>
+    <string name="step_services">2. Layanan</string>
+    <string name="step_payment">3. Bayar &amp; Cetak</string>
+    <string name="section_vehicle_title">Data kendaraan</string>
+    <string name="section_vehicle_subtitle">Isi sesuai catatan motor pelanggan</string>
+    <string name="action_clear_vehicle">Kosongkan</string>
+    <string name="plate_badge">PLAT</string>
+    <string name="field_phone">Nomor HP pelanggan (opsional)</string>
+    <string name="field_phone_hint">Contoh: 0812-3456-7890</string>
+    <string name="section_services_title">Layanan &amp; sparepart</string>
+    <string name="section_services_subtitle">Ketuk + Tambah pada pekerjaan yang dipilih</string>
+    <string name="tab_cashier_picks">Pilihan Kasir (%1$d)</string>
+    <string name="tab_all_services">Semua Layanan (%1$d)</string>
+    <string name="cashier_pick_badge">Pilihan Kasir</string>
+    <string name="add_service_button_default">Tambah layanan atau sparepart baru</string>
+    <string name="add_service_button_query">Tambah “%1$s” ke katalog</string>
+    <string name="receipt_preview_title">Pratinjau struk 58 mm</string>
+    <string name="receipt_preview_ready">%1$d item siap dicetak (32 kolom)</string>
+    <string name="dock_total_with_items">Total tagihan · %1$d item</string>
+    <string name="dock_no_items">Belum ada item</string>
+    <string name="action_go_to_pay">Bayar &amp; Cetak</string>
+
+    <!-- Pembayaran (Step 3) -->
+    <string name="payment_title">Pembayaran</string>
+    <string name="payment_items_title">Rincian layanan</string>
+    <string name="payment_edit_items">Ubah item</string>
+    <string name="payment_method_title">Metode pembayaran</string>
+    <string name="payment_method_cash">Tunai</string>
+    <string name="payment_method_qris">QRIS</string>
+    <string name="payment_method_transfer">Transfer</string>
+    <string name="payment_method_transfer_bank">Transfer %1$s</string>
+    <string name="payment_cash_title">Uang diterima</string>
+    <string name="payment_cash_subtitle">Ketuk nominal cepat atau ketik uang tunai</string>
+    <string name="payment_cash_exact">Uang Pas</string>
+    <string name="payment_cash_input_label">Nominal uang tunai (Rp)</string>
+    <string name="payment_shortfall_label">Uang kurang</string>
+    <string name="payment_qris_title">Bayar pakai QRIS</string>
+    <string name="payment_qris_body">Pastikan pelanggan sudah memindai QRIS bengkel sebesar %1$s sebelum mencetak struk.</string>
+    <string name="payment_transfer_title">Rekening tujuan transfer</string>
+    <string name="payment_transfer_subtitle">Tunjukkan nomor rekening ini ke pelanggan</string>
+    <string name="payment_transfer_change">Ubah</string>
+    <string name="payment_transfer_holder">a.n. %1$s</string>
+    <string name="payment_transfer_copy">Salin</string>
+    <string name="payment_transfer_amount">Nominal transfer</string>
+    <string name="payment_transfer_copied">Info rekening disalin.</string>
+    <string name="payment_transfer_missing_title">Nomor rekening belum diisi</string>
+    <string name="payment_transfer_missing_body">Tambahkan nama bank dan nomor rekening di Pengaturan.</string>
+    <string name="payment_transfer_open_settings">Isi Rekening di Pengaturan</string>
+    <string name="action_print_now">Cetak Struk Sekarang</string>
+    <string name="payment_cash_shortfall_error">Uang diterima masih kurang dari total tagihan.</string>
+    <string name="payment_unknown_bike">Motor Pelanggan</string>
+    <string name="payment_general_customer">Pelanggan umum</string>
+    <string name="payment_no_plate_badge">TANPA PLAT</string>
+
+    <!-- Success & Export Gambar Struk -->
+    <string name="success_qris_paid">Dibayar via QRIS · Lunas</string>
+    <string name="success_transfer_paid">Dibayar via Transfer%1$s · Lunas</string>
+    <string name="success_cash_summary">Tunai %1$s · Kembali %2$s</string>
+    <string name="success_receipt_copy_title">Salinan struk 58 mm</string>
+    <string name="success_save_image">Simpan Gambar</string>
+    <string name="success_share_image">Bagikan (WA)</string>
+    <string name="success_view_history">Lihat riwayat transaksi</string>
+    <string name="receipt_image_modal_title">Gambar struk digital</string>
+    <string name="receipt_image_modal_subtitle">Siap disimpan atau dibagikan ke WhatsApp</string>
+    <string name="receipt_image_download">Unduh PNG</string>
+    <string name="receipt_image_share">Kirim WhatsApp</string>
+    <string name="receipt_image_saved">Gambar %1$s tersimpan di Galeri.</string>
+    <string name="receipt_image_save_failed">Gagal menyimpan gambar struk.</string>
+    <string name="receipt_image_share_chooser">Bagikan struk ke…</string>
+
+    <!-- Settings: Alamat, Rekening Transfer & Ukuran Teks -->
+    <string name="shop_profile_subtitle">Nama bengkel akan tampil di bagian atas setiap struk</string>
+    <string name="shop_address_label">Alamat / catatan struk (opsional)</string>
+    <string name="shop_address_hint">Contoh: Jl. Pancalan No. 12, Bandung</string>
+    <string name="bank_section_title">Rekening transfer bengkel</string>
+    <string name="bank_section_subtitle">Muncul otomatis saat kasir memilih metode Transfer</string>
+    <string name="bank_name_label">Nama bank</string>
+    <string name="bank_name_hint">Contoh: BCA, BRI, Mandiri</string>
+    <string name="bank_account_label">Nomor rekening</string>
+    <string name="bank_account_hint">Contoh: 1234567890</string>
+    <string name="bank_holder_label">Atas nama pemilik rekening</string>
+    <string name="bank_holder_hint">Contoh: Pancalan Motor</string>
+    <string name="bank_save">Simpan Rekening Transfer</string>
+    <string name="bank_saved">Rekening transfer disimpan.</string>
+    <string name="bank_save_invalid">Nama bank dan nomor rekening wajib diisi.</string>
+    <string name="text_size_section_title">Ukuran tampilan</string>
+    <string name="text_size_section_subtitle">Pilih ukuran teks dan tombol sesuai kenyamanan mata</string>
+    <string name="display_scale_compact_title">Kecil</string>
+    <string name="display_scale_compact_desc">Ringkas &amp; muat banyak</string>
+    <string name="display_scale_standard_title">Sedang</string>
+    <string name="display_scale_standard_desc">Ukuran seimbang</string>
+    <string name="display_scale_large_title">Besar</string>
+    <string name="display_scale_large_desc">Nyaman usia 50+</string>
+    <string name="display_scale_xlarge_title">Ekstra Besar</string>
+    <string name="display_scale_xlarge_desc">Paling jelas terbaca</string>
+    <string name="display_scale_preview_label">Contoh tampilan · Ganti Oli Mesin</string>
+    <string name="display_scale_preview_price">Rp 55.000</string>
+
 </resources>

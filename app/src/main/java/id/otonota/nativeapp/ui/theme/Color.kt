@@ -2,34 +2,34 @@ package id.otonota.nativeapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand Orange palette (docs/prototypes/brand-orange-preview.html).
-// White header & stock on cool grey ground, BrandDeep (#98420C) for the main
-// commitment action and numbered tabs, Brand (#F08131) for the brand mark,
-// Carbon (#403B48) on CarbonCopy (#E1DFE6) for printed figures and receipt copy,
-// and Danger (#A72C2C) strictly for destructive actions and missing-printer warnings.
+// Warm Pill-Floating Craft palette (Orange + Black + Grey), tuned for 50+
+// readability under bright workshop daylight.
 val Brand = Color(0xFFF08131)
-val BrandDeep = Color(0xFF98420C)
-val BrandWash = Color(0xFFFFF0E3)
+val BrandHover = Color(0xFFE67322)
+val BrandDeep = Color(0xFFA8490B)
+val BrandWash = Color(0xFFFFF2E7)
 
-val Support = Color(0xFFA9AAAE)
-val SupportWash = Color(0xFFE8E9EB)
+val Support = Color(0xFFC5C8D0)
+val SupportWash = Color(0xFFF0F2F5)
 
-val StampRed = Color(0xFFA72C2C)
-val StampRedWash = Color(0xFFFCEAE8)
-val StampRedDeep = Color(0xFFA72C2C)
+val StampRed = Color(0xFFB91C1C)
+val StampRedWash = Color(0xFFFEECEC)
+val StampRedDeep = Color(0xFFB91C1C)
 
-val Carbon = Color(0xFF403B48)
-val CarbonCopy = Color(0xFFE1DFE6)
-val CarbonCopyEdge = Support
+val SuccessGreen = Color(0xFF157A3D)
+val SuccessWash = Color(0xFFE7F6EC)
 
-val Ink = Color(0xFF24262B)
-val InkMuted = Color(0xFF555961)
-val InkHint = Color(0xFF555961)
+val Carbon = Color(0xFF141518)
+val CarbonCopy = Color(0xFFFAFBFD)
+val CarbonCopyEdge = Color(0xFFE3E6EC)
+
+val Ink = Color(0xFF141518)
+val InkMuted = Color(0xFF525660)
+val InkHint = Color(0xFF666B75)
 
 val Paper = Color(0xFFFFFFFF)
-val Ground = Color(0xFFEDEEF0)
-val Hairline = Color(0xFFB9BBC0)
+val Ground = Color(0xFFF5F6F8)
+val Hairline = Color(0xFFE3E6EC)
 val HairlineSoft = SupportWash
 
-/** Only ever the "siap" dot in the printer status line. */
-val ReadyGreen = Color(0xFF2F6B4F)
+val ReadyGreen = SuccessGreen

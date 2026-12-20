@@ -1,6 +1,7 @@
 package id.otonota.nativeapp.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.BrandDeep
+import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.HairlineSoft
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
@@ -45,28 +48,19 @@ import id.otonota.nativeapp.ui.theme.StampRed
 import id.otonota.nativeapp.ui.theme.SupportWash
 import id.otonota.nativeapp.ui.theme.otoShadow
 
-/** Button roles matching the Brand Orange preview system. */
 enum class OtoButtonStyle {
-    /** The primary transaction/flow commitment: Cetak, Selesai. */
+    /** Primary orange pill CTA with black ink for high contrast: Bayar & Cetak, Cetak Struk Sekarang. */
     Stamp,
-
-    /** Destructive confirmation: Hapus. */
+    /** Destructive pill confirmation: Hapus. */
     Danger,
-
-    /** Structural commitment that is not the stamp: Simpan, Transaksi baru. */
+    /** Solid black pill button for settings save actions. */
     Primary,
-
-    /** Secondary action on soft neutral fill: Batal, Cetak ulang, Tampilkan/Lepas. */
+    /** Secondary white pill with subtle border: Batal, Simpan Gambar, Bagikan, Cetak Ulang. */
     Outlined,
-
-    /** Tertiary action that must stay quiet. */
+    /** Tertiary quiet pill. */
     Quiet,
 }
 
-/**
- * Square-shouldered button on ticket stock. Pressing it presses a stamp: a short
- * scale depression plus a haptic tick, never a bounce.
- */
 @Composable
 fun OtoButton(
     label: String,
@@ -75,7 +69,7 @@ fun OtoButton(
     style: OtoButtonStyle = OtoButtonStyle.Primary,
     enabled: Boolean = true,
     glyph: OtoGlyph? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp),
     height: Dp = when (style) {
         OtoButtonStyle.Quiet -> 48.dp
         OtoButtonStyle.Outlined -> 52.dp
@@ -85,28 +79,27 @@ fun OtoButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(if (style == OtoButtonStyle.Stamp) 6.dp else 4.dp)
+    val shape = RoundedCornerShape(50)
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.985f else 1f,
+        targetValue = if (pressed && enabled) 0.97f else 1f,
         label = "oto-button-scale",
     )
 
     val fill = when (style) {
-        OtoButtonStyle.Stamp -> BrandDeep
+        OtoButtonStyle.Stamp -> Brand
         OtoButtonStyle.Danger -> StampRed
         OtoButtonStyle.Primary -> Ink
-        OtoButtonStyle.Outlined -> SupportWash
-        OtoButtonStyle.Quiet -> Paper
+        OtoButtonStyle.Outlined -> Paper
+        OtoButtonStyle.Quiet -> SupportWash
     }
     val content = when (style) {
-        OtoButtonStyle.Stamp, OtoButtonStyle.Danger, OtoButtonStyle.Primary -> Paper
+        OtoButtonStyle.Stamp -> Ink
+        OtoButtonStyle.Danger, OtoButtonStyle.Primary -> Paper
         OtoButtonStyle.Outlined, OtoButtonStyle.Quiet -> Ink
     }
+    val borderColor = if (style == OtoButtonStyle.Outlined && enabled) Hairline else null
 
-    val disabledFill = when (style) {
-        OtoButtonStyle.Quiet -> Paper
-        else -> HairlineSoft
-    }
+    val disabledFill = HairlineSoft
     val disabledContent = InkMuted.copy(alpha = 0.7f)
 
     Box(
@@ -117,9 +110,16 @@ fun OtoButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .otoShadow(shape = shape, elevation = if (enabled) 2.dp else 0.dp)
+            .otoShadow(shape = shape, elevation = if (enabled && (style == OtoButtonStyle.Stamp || style == OtoButtonStyle.Outlined)) 3.dp else 0.dp)
             .clip(shape)
             .background(if (enabled) fill else disabledFill, shape)
+            .then(
+                if (borderColor != null) {
+                    Modifier.border(1.5.dp, borderColor, shape)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -135,7 +135,7 @@ fun OtoButton(
             if (glyph != null) {
                 OtoIcon(
                     glyph = glyph,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(19.dp),
                     tint = if (enabled) content else disabledContent,
                     strokeWidth = 2.2.dp,
                 )
@@ -153,10 +153,6 @@ fun OtoButton(
     }
 }
 
-/**
- * A compact text action ("Atur", "Muat ulang") that still owns a 48dp target.
- * Used where a full button would out-shout the coupon it belongs to.
- */
 @Composable
 fun OtoTextButton(
     label: String,
@@ -170,7 +166,7 @@ fun OtoTextButton(
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(50))
             .then(
                 if (contentDescription != null) {
                     Modifier.semantics { this.contentDescription = contentDescription }
@@ -182,18 +178,18 @@ fun OtoTextButton(
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = OtoType.Button,
             color = if (enabled) color else InkMuted.copy(alpha = 0.6f),
+            maxLines = 1,
         )
     }
 }
 
-/** 48dp+ square icon action, used for steppers, header tabs, and list actions. */
 @Composable
 fun OtoIconButton(
     glyph: OtoGlyph,
@@ -203,17 +199,24 @@ fun OtoIconButton(
     size: Dp = 48.dp,
     tint: Color = Ink,
     background: Color = SupportWash,
-    elevation: Dp = 1.5.dp,
+    borderColor: Color? = null,
+    elevation: Dp = 0.dp,
     enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = modifier
             .size(size)
-            .otoShadow(shape = shape, elevation = if (enabled) elevation else 0.dp)
-            .clip(shape)
-            .background(background, shape)
+            .otoShadow(shape = CircleShape, elevation = if (enabled) elevation else 0.dp)
+            .clip(CircleShape)
+            .background(background, CircleShape)
+            .then(
+                if (borderColor != null) {
+                    Modifier.border(1.5.dp, borderColor, CircleShape)
+                } else {
+                    Modifier
+                },
+            )
             .semantics { this.contentDescription = contentDescription }
             .clickable(enabled = enabled) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -223,17 +226,13 @@ fun OtoIconButton(
     ) {
         OtoIcon(
             glyph = glyph,
-            modifier = Modifier.size(size * 0.46f),
+            modifier = Modifier.size(size * 0.44f),
             tint = if (enabled) tint else InkMuted.copy(alpha = 0.5f),
             strokeWidth = 2.2.dp,
         )
     }
 }
 
-/**
- * Full-width strip button for secondary navigation/creation actions
- * ("Semua layanan", "Buat entri baru"), without box borders.
- */
 @Composable
 fun OtoActionStripButton(
     label: String,
@@ -241,35 +240,36 @@ fun OtoActionStripButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     background: Color = Paper,
-    elevation: Dp = 2.dp,
+    elevation: Dp = 0.dp,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(50)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 54.dp)
             .otoShadow(shape = shape, elevation = elevation)
             .clip(shape)
             .background(background, shape)
+            .border(1.5.dp, Hairline, shape)
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(horizontal = 13.dp),
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OtoIcon(
             glyph = glyph,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(19.dp),
             tint = BrandDeep,
             strokeWidth = 2.2.dp,
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
             text = label,
-            style = OtoType.Button.copy(fontSize = 14.sp),
-            color = BrandDeep,
+            style = OtoType.Button,
+            color = Ink,
         )
     }
 }

@@ -15,19 +15,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * The small icon set the POS screens need. Drawn by hand with Canvas instead of
- * pulling in the Material icon packs: the app ships three dozen icons at most
- * and every one of them has to stay legible on a cheap shop phone, so the
- * stroke weight is fixed rather than font-dependent.
- */
 enum class OtoGlyph {
     ArrowBack,
+    ArrowForward,
     ArrowUp,
     ArrowDown,
     Close,
     Check,
     ChevronRight,
+    ChevronDown,
     Plus,
     Minus,
     Trash,
@@ -36,6 +32,15 @@ enum class OtoGlyph {
     Print,
     Receipt,
     AddHint,
+    User,
+    Bike,
+    Phone,
+    Search,
+    Edit,
+    Copy,
+    Share,
+    Download,
+    QrCode,
     CategoryOil,
     CategoryTire,
     CategoryBattery,
@@ -68,6 +73,12 @@ fun OtoIcon(
                 drawLine(tint, Offset(w * 0.28f, cy), Offset(w * 0.48f, h * 0.72f), sw, StrokeCap.Round)
             }
 
+            OtoGlyph.ArrowForward -> {
+                drawLine(tint, Offset(w * 0.22f, cy), Offset(w * 0.78f, cy), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.54f, h * 0.26f), Offset(w * 0.78f, cy), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.78f, cy), Offset(w * 0.54f, h * 0.74f), sw, StrokeCap.Round)
+            }
+
             OtoGlyph.ArrowUp -> {
                 drawLine(tint, Offset(w * 0.24f, h * 0.62f), Offset(cx, h * 0.36f), sw, StrokeCap.Round)
                 drawLine(tint, Offset(cx, h * 0.36f), Offset(w * 0.76f, h * 0.62f), sw, StrokeCap.Round)
@@ -91,6 +102,11 @@ fun OtoIcon(
             OtoGlyph.ChevronRight -> {
                 drawLine(tint, Offset(w * 0.40f, h * 0.26f), Offset(w * 0.62f, cy), sw, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.62f, cy), Offset(w * 0.40f, h * 0.74f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.ChevronDown -> {
+                drawLine(tint, Offset(w * 0.26f, h * 0.40f), Offset(cx, h * 0.62f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(cx, h * 0.62f), Offset(w * 0.74f, h * 0.40f), sw, StrokeCap.Round)
             }
 
             OtoGlyph.Plus -> {
@@ -184,6 +200,103 @@ fun OtoIcon(
                 )
                 drawLine(tint, Offset(w * 0.34f, cy), Offset(w * 0.66f, cy), sw, StrokeCap.Round)
                 drawLine(tint, Offset(cx, h * 0.34f), Offset(cx, h * 0.66f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.User -> {
+                drawCircle(tint, radius = m * 0.17f, center = Offset(cx, h * 0.34f), style = stroke)
+                val arc = Path().apply {
+                    moveTo(w * 0.22f, h * 0.84f)
+                    cubicTo(w * 0.22f, h * 0.58f, w * 0.78f, h * 0.58f, w * 0.78f, h * 0.84f)
+                }
+                drawPath(arc, tint, style = stroke)
+            }
+
+            OtoGlyph.Bike -> {
+                drawCircle(tint, radius = m * 0.15f, center = Offset(w * 0.25f, h * 0.70f), style = stroke)
+                drawCircle(tint, radius = m * 0.15f, center = Offset(w * 0.75f, h * 0.70f), style = stroke)
+                drawLine(tint, Offset(w * 0.25f, h * 0.70f), Offset(w * 0.46f, h * 0.44f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.46f, h * 0.44f), Offset(w * 0.66f, h * 0.44f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.62f, h * 0.32f), Offset(w * 0.75f, h * 0.70f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Phone -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.28f, h * 0.14f),
+                    size = Size(w * 0.44f, h * 0.72f),
+                    cornerRadius = CornerRadius(m * 0.12f),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(w * 0.44f, h * 0.74f), Offset(w * 0.56f, h * 0.74f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Search -> {
+                drawCircle(tint, radius = m * 0.29f, center = Offset(w * 0.44f, h * 0.44f), style = stroke)
+                drawLine(tint, Offset(w * 0.66f, h * 0.66f), Offset(w * 0.84f, h * 0.84f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Edit -> {
+                drawLine(tint, Offset(w * 0.20f, h * 0.82f), Offset(w * 0.80f, h * 0.82f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.24f, h * 0.68f), Offset(w * 0.66f, h * 0.26f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.32f, h * 0.74f), Offset(w * 0.74f, h * 0.32f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Copy -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.34f, h * 0.34f),
+                    size = Size(w * 0.50f, h * 0.50f),
+                    cornerRadius = CornerRadius(m * 0.08f),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(w * 0.20f, h * 0.62f), Offset(w * 0.20f, h * 0.20f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.20f, h * 0.20f), Offset(w * 0.62f, h * 0.20f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Share -> {
+                drawCircle(tint, radius = m * 0.11f, center = Offset(w * 0.74f, h * 0.24f), style = stroke)
+                drawCircle(tint, radius = m * 0.11f, center = Offset(w * 0.26f, cy), style = stroke)
+                drawCircle(tint, radius = m * 0.11f, center = Offset(w * 0.74f, h * 0.76f), style = stroke)
+                drawLine(tint, Offset(w * 0.36f, cy - h * 0.06f), Offset(w * 0.64f, h * 0.29f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.36f, cy + h * 0.06f), Offset(w * 0.64f, h * 0.71f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.Download -> {
+                drawLine(tint, Offset(cx, h * 0.18f), Offset(cx, h * 0.66f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.32f, h * 0.48f), Offset(cx, h * 0.66f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.68f, h * 0.48f), Offset(cx, h * 0.66f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.20f, h * 0.82f), Offset(w * 0.80f, h * 0.82f), sw, StrokeCap.Round)
+            }
+
+            OtoGlyph.QrCode -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.16f, h * 0.16f),
+                    size = Size(w * 0.28f, h * 0.28f),
+                    cornerRadius = CornerRadius(sw * 0.6f),
+                    style = stroke,
+                )
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.56f, h * 0.16f),
+                    size = Size(w * 0.28f, h * 0.28f),
+                    cornerRadius = CornerRadius(sw * 0.6f),
+                    style = stroke,
+                )
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.16f, h * 0.56f),
+                    size = Size(w * 0.28f, h * 0.28f),
+                    cornerRadius = CornerRadius(sw * 0.6f),
+                    style = stroke,
+                )
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.58f, h * 0.58f),
+                    size = Size(w * 0.24f, h * 0.24f),
+                    cornerRadius = CornerRadius(sw * 0.6f),
+                    style = stroke,
+                )
             }
 
             OtoGlyph.CategoryOil -> {

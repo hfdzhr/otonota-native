@@ -8,202 +8,186 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import id.otonota.nativeapp.R
 
-/** Measurement voice: every figure that will be printed on the receipt. */
-val Mono = FontFamily.Monospace
-
-/** Human language in the interface; the receipt and measured values stay monospace. */
-val InstrumentSans = FontFamily(
-    Font(R.font.instrument_sans_regular, FontWeight.Normal),
-    Font(R.font.instrument_sans_medium, FontWeight.Medium),
-    Font(R.font.instrument_sans_semibold, FontWeight.SemiBold),
-    Font(R.font.instrument_sans_bold, FontWeight.Bold),
+/** Measurement voice: plates, amounts, and the 32-column thermal receipt. */
+val Mono = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
 )
 
-// Two voices: Instrument Sans carries language, the system monospace carries
-// numbers. Weight stays between Medium and Bold instead of shouting everywhere.
+/** Human language voice: Lexend for open, uncrowded legibility for 50+ users. */
+val Lexend = FontFamily(
+    Font(R.font.lexend_regular, FontWeight.Normal),
+    Font(R.font.lexend_medium, FontWeight.Medium),
+    Font(R.font.lexend_semibold, FontWeight.SemiBold),
+    Font(R.font.lexend_bold, FontWeight.Bold),
+)
+
 val OtoNotaTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = Mono,
-        fontSize = 38.sp,
-        lineHeight = 44.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-1).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = Mono,
-        fontSize = 27.sp,
-        lineHeight = 32.sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.6).sp,
     ),
+    headlineMedium = TextStyle(
+        fontFamily = Mono,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp,
+    ),
     titleLarge = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 18.sp,
-        lineHeight = 23.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = Lexend,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
         letterSpacing = (-0.2).sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = Lexend,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.Bold,
     ),
     bodyLarge = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontFamily = Lexend,
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
         fontWeight = FontWeight.Medium,
     ),
     bodyMedium = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.Medium,
+        fontFamily = Lexend,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        fontWeight = FontWeight.Normal,
     ),
     labelLarge = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
+        fontFamily = Lexend,
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+        fontWeight = FontWeight.SemiBold,
     ),
 )
 
-/**
- * Named roles. A screen picks a role instead of hand-tuning size and weight, so
- * the three coupons of the cashier flow stay in one hierarchy.
- */
+/** Named roles tuned for 50+ legibility under bright workshop light. */
 object OtoType {
-    /** Shop name in the header; the one place the identity is spoken. */
     val ShopName = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 19.sp,
-        lineHeight = 23.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.2).sp,
-    )
-
-    /** Screen titles on riwayat, pengaturan, and dialogs. */
-    val ScreenTitle = TextStyle(
-        fontFamily = InstrumentSans,
+        fontFamily = Lexend,
         fontSize = 18.sp,
-        lineHeight = 23.sp,
-        fontWeight = FontWeight.SemiBold,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Bold,
         letterSpacing = (-0.2).sp,
     )
 
-    /** Item names, field values, prose. */
+    val ScreenTitle = TextStyle(
+        fontFamily = Lexend,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.2).sp,
+    )
+
+    val SectionTitle = TextStyle(
+        fontFamily = Lexend,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        fontWeight = FontWeight.Bold,
+    )
+
     val Body = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontFamily = Lexend,
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
         fontWeight = FontWeight.Medium,
     )
 
-    /** Item names that carry a decision, and dialog body. */
     val BodyStrong = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontFamily = Lexend,
+        fontSize = 17.sp,
+        lineHeight = 23.sp,
         fontWeight = FontWeight.SemiBold,
     )
 
-    /** Uppercase micro-label: coupon heads and field labels. */
     val Label = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
+        fontFamily = Lexend,
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+        fontWeight = FontWeight.SemiBold,
     )
 
-    /** Timestamps, addresses, helper hints. */
     val Meta = TextStyle(
-        fontFamily = InstrumentSans,
+        fontFamily = Lexend,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
     )
 
-    /** Timestamps and printed codes, in the measurement voice. */
     val MetaMono = TextStyle(
         fontFamily = Mono,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         fontWeight = FontWeight.Normal,
-        letterSpacing = 0.sp,
     )
 
-    /** A plate number wherever it is read rather than typed. */
     val Plate = TextStyle(
         fontFamily = Mono,
         fontSize = 17.sp,
         lineHeight = 22.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.8.sp,
     )
 
-    /** Button copy. Sentence case, tracked, never lighter than Bold. */
     val Button = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
+        fontFamily = Lexend,
+        fontSize = 16.sp,
+        lineHeight = 21.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 0.3.sp,
     )
 
-    /** The state stamp printed on a coupon. */
     val Stamp = TextStyle(
-        fontFamily = InstrumentSans,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontFamily = Lexend,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Bold,
+    )
+
+    val Field = TextStyle(
+        fontFamily = Mono,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 0.8.sp,
     )
 
-    /** Plate number input: monospace, because it is a printed field. */
-    val Field = TextStyle(
-        fontFamily = Mono,
-        fontSize = 23.sp,
-        lineHeight = 28.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.5.sp,
-    )
-
-    /** The receipt itself, drawn at the printer's 32-column measure. */
     val Receipt = TextStyle(
         fontFamily = Mono,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
+        fontSize = 13.5.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Normal,
-        letterSpacing = (-0.2).sp,
     )
 
-    /** Prices in the price board and totals in lists. */
     val Figure = TextStyle(
         fontFamily = Mono,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Bold,
     )
 
-    /** The amount that closes the transaction. */
     val Amount = TextStyle(
         fontFamily = Mono,
-        fontSize = 27.sp,
-        lineHeight = 32.sp,
+        fontSize = 26.sp,
+        lineHeight = 31.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.6).sp,
+        letterSpacing = (-0.4).sp,
     )
 
-    /** The same amount on the success coupon. */
     val AmountLarge = TextStyle(
         fontFamily = Mono,
-        fontSize = 38.sp,
-        lineHeight = 44.sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = (-1).sp,
+        letterSpacing = (-0.6).sp,
     )
 }

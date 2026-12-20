@@ -2,13 +2,12 @@ package id.otonota.nativeapp.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,30 +21,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.otonota.nativeapp.R
+import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.SupportWash
 import id.otonota.nativeapp.ui.theme.otoShadow
 
-/**
- * Shared white app bar for secondary screens (Semua layanan, Atur pilihan,
- * Riwayat struk, Pengaturan) with a 48dp back button and soft elevation shadow.
- */
 @Composable
 fun SecondaryTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    backLabel: String = stringResource(R.string.action_back),
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
-    val backLabel = stringResource(R.string.action_back)
+    val pillShape = RoundedCornerShape(50)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -56,29 +52,35 @@ fun SecondaryTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .semantics { contentDescription = backLabel }
+                    .heightIn(min = 48.dp)
+                    .clip(pillShape)
+                    .background(SupportWash, pillShape)
                     .clickable {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onBack()
-                    },
-                contentAlignment = Alignment.Center,
+                    }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 OtoIcon(
                     glyph = OtoGlyph.ArrowBack,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                     tint = Ink,
-                    strokeWidth = 2.dp,
+                    strokeWidth = 2.2.dp,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = backLabel,
+                    style = OtoType.Label,
+                    color = Ink,
                 )
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = title,
                 style = OtoType.ScreenTitle,
@@ -91,6 +93,9 @@ fun SecondaryTopBar(
                 trailing(this)
             }
         }
-        HairlineRule(color = SupportWash)
+        if (bottomContent != null) {
+            bottomContent()
+        }
+        HairlineRule(color = Hairline)
     }
 }

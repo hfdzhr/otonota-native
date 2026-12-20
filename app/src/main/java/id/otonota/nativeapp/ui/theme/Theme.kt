@@ -5,33 +5,38 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import id.otonota.nativeapp.domain.DisplayScale
 
-// No dynamicColorScheme on purpose: the coupon stock is a fixed visual anchor
-// for the cashier, so wallpaper-based colours are never used.
+val LocalDisplayScale = staticCompositionLocalOf { DisplayScale.STANDARD }
+
 private val OtoNotaColors = lightColorScheme(
-    primary = BrandDeep,
-    onPrimary = Paper,
+    primary = Brand,
+    onPrimary = Ink,
     primaryContainer = BrandWash,
     onPrimaryContainer = BrandDeep,
-    secondary = Carbon,
+    secondary = Ink,
     onSecondary = Paper,
-    secondaryContainer = CarbonCopy,
-    onSecondaryContainer = Carbon,
-    tertiary = Brand,
-    onTertiary = Ink,
+    secondaryContainer = SupportWash,
+    onSecondaryContainer = Ink,
+    tertiary = BrandDeep,
+    onTertiary = Paper,
     tertiaryContainer = BrandWash,
     onTertiaryContainer = BrandDeep,
     background = Ground,
     onBackground = Ink,
     surface = Paper,
     onSurface = Ink,
-    surfaceVariant = HairlineSoft,
+    surfaceVariant = SupportWash,
     onSurfaceVariant = InkMuted,
     outline = Hairline,
     outlineVariant = HairlineSoft,
@@ -41,29 +46,39 @@ private val OtoNotaColors = lightColorScheme(
     onErrorContainer = StampRedDeep,
 )
 
-// Coupon stock is crisp. Corners stay at ticket-square: 4dp for stock, 6dp for
-// a dialog, never the 20–24dp rounding the previous system used.
 val OtoNotaShapes = Shapes(
-    extraSmall = RoundedCornerShape(3.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(4.dp),
-    large = RoundedCornerShape(6.dp),
-    extraLarge = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable
-fun OtoNotaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = OtoNotaColors,
-        typography = OtoNotaTypography,
-        shapes = OtoNotaShapes,
-        content = content,
+fun OtoNotaTheme(
+    displayScale: DisplayScale = DisplayScale.STANDARD,
+    content: @Composable () -> Unit,
+) {
+    val currentDensity = LocalDensity.current
+    val scaledDensity = Density(
+        density = currentDensity.density * displayScale.uiScale,
+        fontScale = currentDensity.fontScale * displayScale.textScale,
     )
+    CompositionLocalProvider(
+        LocalDisplayScale provides displayScale,
+        LocalDensity provides scaledDensity,
+    ) {
+        MaterialTheme(
+            colorScheme = OtoNotaColors,
+            typography = OtoNotaTypography,
+            shapes = OtoNotaShapes,
+            content = content,
+        )
+    }
 }
 
 /**
- * Shared soft surface shadow used in place of box borders across coupons,
- * cards, bars, and elevated controls.
+ * Shared soft directional shadow for floating pills, cards, and active selections.
  */
 fun Modifier.otoShadow(
     shape: Shape = RectangleShape,
@@ -74,7 +89,7 @@ fun Modifier.otoShadow(
         shape = shape,
         clip = false,
         ambientColor = Ink.copy(alpha = 0.08f),
-        spotColor = Ink.copy(alpha = 0.16f),
+        spotColor = Ink.copy(alpha = 0.14f),
     )
 } else {
     this
