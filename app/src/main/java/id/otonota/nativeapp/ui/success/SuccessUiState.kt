@@ -1,12 +1,20 @@
 package id.otonota.nativeapp.ui.success
 
-/** Missing, malformed, or negative route totals cannot become a receipt amount. */
+import id.otonota.nativeapp.domain.PrintFailureReason
+import id.otonota.nativeapp.domain.Receipt
+import java.time.LocalDateTime
+
 fun parseSuccessTotal(raw: String?): Long = raw?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
 
-/** Uang Diterima and Kembalian are temporary UI values, never receipt data. */
 data class SuccessUiState(
     val total: Long,
     val receivedRaw: String = "",
+    val receipt: Receipt? = null,
+    val shopName: String = "",
+    val shopAddress: String = "",
+    val reprintAt: LocalDateTime? = null,
+    val isPrinting: Boolean = false,
+    val printError: PrintFailureReason? = null,
 ) {
     val received: Long
         get() = when {
