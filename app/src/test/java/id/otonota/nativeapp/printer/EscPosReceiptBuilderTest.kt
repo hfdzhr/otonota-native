@@ -1,5 +1,6 @@
 package id.otonota.nativeapp.printer
 
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptItem
 import org.junit.Assert.assertArrayEquals
@@ -143,6 +144,43 @@ class EscPosReceiptBuilderTest {
         )
         assertEquals(32, lines[5].length)
         assertEquals(32, lines.last().length)
+    }
+
+    @Test
+    fun `preview includes payment method, bank name, cash, change, and customer phone when provided`() {
+        val cashReceipt = Receipt(
+            id = "cash-1",
+            createdAt = printedAt,
+            customerPhone = "081234567890",
+            items = listOf(ReceiptItem(name = "Ganti Oli Mesin", price = 55_000, qty = 1)),
+            totalAmount = 55_000,
+            paymentMethod = PaymentMethod.CASH,
+            paidAmount = 100_000,
+            changeAmount = 45_000,
+        )
+        val cashLines = EscPosReceiptBuilder.previewText(cashReceipt, "Pancalan Motor").lines()
+        assertEquals("HP   : 081234567890", cashLines[3])
+        assertEquals("TUNAI".padEnd(22) + "Rp 100.000", cashLines[cashLines.size - 2])
+        assertEquals("KEMBALI".padEnd(23) + "Rp 45.000", cashLines.last())
+
+        val qrisReceipt = cashReceipt.copy(
+            customerPhone = null,
+            paymentMethod = PaymentMethod.QRIS,
+            paidAmount = 55_000,
+            changeAmount = null,
+        )
+        val qrisLines = EscPosReceiptBuilder.previewText(qrisReceipt, "Pancalan Motor").lines()
+        assertEquals("BAYAR".padEnd(20) + "QRIS (LUNAS)", qrisLines.last())
+
+        val transferReceipt = cashReceipt.copy(
+            customerPhone = null,
+            paymentMethod = PaymentMethod.TRANSFER,
+            bankName = "BCA",
+            paidAmount = 55_000,
+            changeAmount = null,
+        )
+        val transferLines = EscPosReceiptBuilder.previewText(transferReceipt, "Pancalan Motor").lines()
+        assertEquals("BAYAR".padEnd(17) + "TRF BCA (LUNAS)", transferLines.last())
     }
 
     // Control codes, spelled out rather than imported.

@@ -3,6 +3,7 @@ package id.otonota.nativeapp.store
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.DisplayScale
 import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.domain.ShopProfile
 import kotlinx.coroutines.flow.first
@@ -66,11 +67,28 @@ class DataStoreStoresTest {
     @Test
     fun `saved shop name round trips`() = runTest {
         val store = DataStoreShopProfileStore(newDataStore())
-        val profile = ShopProfile("Bengkel Baru")
+        val profile = ShopProfile(
+            shopName = "Bengkel Baru",
+            shopAddress = "Jl. Merdeka 1",
+            bankName = "BCA",
+            bankAccount = "1234567890",
+            bankHolder = "Bengkel Baru",
+            displayScale = DisplayScale.COMPACT,
+        )
 
         store.save(profile)
 
         assertEquals(profile, store.profile.first())
+    }
+
+    @Test
+    fun `legacy large text preference migrates to large display scale when display scale key absent`() = runTest {
+        val dataStore = newDataStore("legacy_scale.preferences_pb")
+        dataStore.edit { it[LARGE_TEXT_MODE_KEY] = true }
+
+        val profile = DataStoreShopProfileStore(dataStore).profile.first()
+
+        assertEquals(DisplayScale.LARGE, profile.displayScale)
     }
 
     @Test

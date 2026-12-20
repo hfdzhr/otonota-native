@@ -8,9 +8,6 @@ import java.time.LocalDateTime
  * [createdAt] is local time without an offset on purpose: the Flutter app
  * writes `DateTime.now().toIso8601String()`, and both apps run in Indonesia,
  * so the history query compares month boundaries as plain ISO strings.
- *
- * `paidAmount` and `changeAmount` exist in the document but are not modelled
- * here: this app never fills them in, so the repository always writes `null`.
  */
 data class Receipt(
     val id: String,
@@ -20,4 +17,9 @@ data class Receipt(
     val customerName: String? = null,
     val plateNumber: String? = null,
     val vehicleModel: String? = null,
+    val customerPhone: String? = null,
+    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+    val bankName: String? = null,
+    val paidAmount: Long? = null,
+    val changeAmount: Long? = null,
 )

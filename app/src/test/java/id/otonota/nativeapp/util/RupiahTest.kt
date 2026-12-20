@@ -24,4 +24,12 @@ class RupiahTest {
     fun `formats negative amounts with a leading sign`() {
         assertEquals("-Rp 25.000", Rupiah.format(-25_000))
     }
+
+    @Test
+    fun `formats raw input digits with thousands dots`() {
+        assertEquals("", Rupiah.formatThousands(""))
+        assertEquals("500", Rupiah.formatThousands("500"))
+        assertEquals("45.000", Rupiah.formatThousands("45000"))
+        assertEquals("1.250.000", Rupiah.formatThousands("1250000"))
+    }
 }

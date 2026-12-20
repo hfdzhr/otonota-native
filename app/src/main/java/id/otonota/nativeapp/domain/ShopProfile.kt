@@ -1,12 +1,13 @@
 package id.otonota.nativeapp.domain
 
 /**
- * The shop identity printed at the top of every receipt.
- *
- * Synced to the `settings/shop_profile` document so the native and Flutter
- * apps print the same name (ADR-0003). There is one shop per device: no shop
- * switcher, no accounts.
+ * The shop identity, transfer details, and display scale preference.
  */
 data class ShopProfile(
     val shopName: String,
+    val shopAddress: String = "",
+    val bankName: String = "",
+    val bankAccount: String = "",
+    val bankHolder: String = "",
+    val displayScale: DisplayScale = DisplayScale.STANDARD,
 )

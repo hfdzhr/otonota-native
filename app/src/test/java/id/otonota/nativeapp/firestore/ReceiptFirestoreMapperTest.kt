@@ -1,5 +1,6 @@
 package id.otonota.nativeapp.firestore
 
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptItem
 import org.junit.Assert.assertEquals
@@ -144,5 +145,25 @@ class ReceiptFirestoreMapperTest {
 
         assertEquals("2026-12-01T00:00:00", start)
         assertEquals("2027-01-01T00:00:00", end)
+    }
+
+    @Test
+    fun `round trips payment method, bank name, phone, paid and change amounts`() {
+        val receipt = Receipt(
+            id = "rec-trf-1",
+            createdAt = LocalDateTime.of(2026, 12, 20, 10, 42, 0),
+            items = listOf(ReceiptItem(name = "Servis Ringan", price = 35_000L, qty = 1)),
+            totalAmount = 35_000L,
+            customerPhone = "081234567890",
+            paymentMethod = PaymentMethod.TRANSFER,
+            bankName = "BCA",
+            paidAmount = 35_000L,
+            changeAmount = 0L,
+        )
+
+        val map = ReceiptFirestoreMapper.toDocumentMap(receipt)
+        val restored = ReceiptFirestoreMapper.fromDocumentMap("rec-trf-1", map)
+
+        assertEquals(receipt, restored)
     }
 }

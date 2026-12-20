@@ -6,6 +6,7 @@ import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -63,7 +64,13 @@ internal class SyncedShopProfileStore(
     override suspend fun save(profile: ShopProfile) {
         val trimmed = profile.shopName.trim()
         require(trimmed.isNotEmpty()) { "Shop name must not be blank" }
-        val normalized = ShopProfile(shopName = trimmed)
+        val normalized = profile.copy(
+            shopName = trimmed,
+            shopAddress = profile.shopAddress.trim(),
+            bankName = profile.bankName.trim(),
+            bankAccount = profile.bankAccount.trim(),
+            bankHolder = profile.bankHolder.trim(),
+        )
         local.save(normalized)
         remote.writeShopName(normalized.shopName)
     }
@@ -85,7 +92,8 @@ internal class SyncedShopProfileStore(
         // Re-check before writing in case the user edited the name while the
         // network read was in flight.
         if (!hasLocalName()) {
-            local.save(ShopProfile(shopName = remoteName))
+            val current = local.profile.first()
+            local.save(current.copy(shopName = remoteName))
         }
     }
 }
