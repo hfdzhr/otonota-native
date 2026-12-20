@@ -136,6 +136,7 @@ will fail.
   application id). Read the relevant one before changing the area it covers, and
   say so out loud if your change contradicts it
 - `docs/architecture-explainer.html` — architecture and print flow walkthrough
+- `CHANGELOG.md` — release history and stage progression (`alpha` → `beta` → `1.0.0`)
 - `docs/agents/` — how the engineering skills should use this repo's tracker,
   triage labels, and domain docs
 
@@ -148,6 +149,18 @@ will fail.
 - Do not commit `local.properties`, `app/google-services.json`, `key.properties`,
   or any keystore — all already gitignored
 - Run `./gradlew test` before every commit, and repeat the result in the summary
+
+## Release stage and versioning
+
+OtoNota Native uses **Semantic Versioning with pre-release stage tags**
+(`MAJOR.MINOR.PATCH[-stage.N]`), configured in `app/build.gradle.kts` (`defaultConfig`):
+
+- **Release stages:**
+  - **Alpha (`0.x.0-alpha.N`)**: active development and dev/unit-test verification before physical workshop trials (current stage: `0.1.0-alpha.1`).
+  - **Beta (`0.x.0-beta.N`)**: sideloaded APK trials on the shop phone with the physical Xantri BT-58D printer.
+  - **Stable (`1.0.0`+)**: verified daily counter operation (`PATCH` for bug fixes, `MINOR` for backward-compatible features, `MAJOR` for breaking data/schema changes).
+- **`versionCode` rule (Android requirement):** `versionCode` is a strictly increasing integer (`1`, `2`, `3`, ...). Bump `versionCode` by `+1` on every APK build distributed for testing or release — never reset or decrease it, even when changing `versionName` pre-release suffixes.
+- **Release hygiene:** Update `CHANGELOG.md` under the new version heading, display the active version in Settings (`BuildConfig.VERSION_NAME` / `BuildConfig.VERSION_CODE`), and tag the release commit as `v<versionName>` (e.g., `v0.1.0-alpha.1`).
 
 ## Agent skills
 
