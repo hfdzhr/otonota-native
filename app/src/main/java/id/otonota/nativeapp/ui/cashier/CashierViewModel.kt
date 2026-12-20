@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.PrintResult
 import id.otonota.nativeapp.domain.ReceiptPrinter
 import id.otonota.nativeapp.domain.ReceiptRepository
@@ -16,6 +17,7 @@ import id.otonota.nativeapp.store.PrinterStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import id.otonota.nativeapp.ui.print.messageRes
 import id.otonota.nativeapp.util.PlateNumberFormatter
+import id.otonota.nativeapp.util.Rupiah
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -63,7 +65,15 @@ class CashierViewModel(
         }
         viewModelScope.launch {
             shopProfileStore.profile.collect { profile ->
-                _uiState.update { it.copy(shopName = profile.shopName) }
+                _uiState.update {
+                    it.copy(
+                        shopName = profile.shopName,
+                        shopAddress = profile.shopAddress,
+                        bankName = profile.bankName,
+                        bankAccount = profile.bankAccount,
+                        bankHolder = profile.bankHolder,
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -93,11 +103,12 @@ class CashierViewModel(
         }
     }
 
-    fun validatePrint(): Boolean {
+    fun validatePrint(requireCashCover: Boolean = false): Boolean {
         val state = _uiState.value
         val error = when {
             state.isEmpty -> R.string.print_empty_cart
             !PlateNumberFormatter.isValid(state.plateNumber.trim()) -> R.string.print_invalid_plate
+            requireCashCover && state.hasCashShortfall -> R.string.payment_cash_shortfall_error
             else -> null
         }
         if (error != null) {
@@ -106,8 +117,31 @@ class CashierViewModel(
         return error == null
     }
 
-    fun print() {
-        if (_uiState.value.isPrinting || !validatePrint()) return
+    fun preparePayment() {
+        _uiState.update { state ->
+            val total = state.total
+            val suggested = if (state.cashReceived >= total && state.cashReceivedRaw.isNotEmpty()) {
+                state.cashReceivedRaw
+            } else {
+                val rounded = if (total <= 0L) 0L else ((total + 49_999L) / 50_000L) * 50_000L
+                maxOf(total, rounded).toString()
+            }
+            state.copy(cashReceivedRaw = suggested)
+        }
+    }
+
+    fun selectPaymentMethod(method: PaymentMethod) {
+        _uiState.update { it.copy(paymentMethod = method) }
+    }
+
+    fun updateCashReceived(raw: String) {
+        _uiState.update {
+            it.copy(cashReceivedRaw = Rupiah.digitsOnly(raw).take(10))
+        }
+    }
+
+    fun print(requireCashCover: Boolean = false) {
+        if (_uiState.value.isPrinting || !validatePrint(requireCashCover)) return
         val state = _uiState.value
         val receipt = state.draftReceipt(
             id = UUID.randomUUID().toString(),
@@ -132,6 +166,10 @@ class CashierViewModel(
                                 plateNumber = "",
                                 bikeModel = "",
                                 customerName = "",
+                                customerPhone = "",
+                                paymentMethod = PaymentMethod.CASH,
+                                cashReceivedRaw = "",
+                                lastPrintedReceipt = receipt,
                             )
                         }
                         _events.send(CashierEvent.Printed(receipt.totalAmount))
@@ -144,7 +182,6 @@ class CashierViewModel(
         }
     }
 
-    /** Tapping a service tile adds one unit, or bumps an existing line. */
     fun addItem(item: CatalogItem) {
         _uiState.update { state ->
             val existing = state.lines.firstOrNull { it.item.id == item.id }
@@ -169,7 +206,6 @@ class CashierViewModel(
         }
     }
 
-    /** Drops the line entirely once the quantity would reach zero. */
     fun decrement(itemId: String) {
         _uiState.update { state ->
             val lines = state.lines.mapNotNull { line ->
@@ -199,6 +235,12 @@ class CashierViewModel(
 
     fun clearCart() {
         _uiState.update { it.copy(lines = emptyList(), linePriceEditor = null) }
+    }
+
+    fun clearVehicle() {
+        _uiState.update {
+            it.copy(plateNumber = "", bikeModel = "", customerName = "", customerPhone = "")
+        }
     }
 
     fun openLinePriceEditor(itemId: String) {
@@ -253,8 +295,17 @@ class CashierViewModel(
         _uiState.update { it.copy(customerName = value) }
     }
 
+    fun updateCustomerPhone(value: String) {
+        val cleaned = value.filter { it.isDigit() || it == '+' || it == '-' || it == ' ' }.take(18)
+        _uiState.update { it.copy(customerPhone = cleaned) }
+    }
+
     fun updateCatalogSearchQuery(query: String) {
         _uiState.update { it.copy(catalogSearchQuery = query) }
+    }
+
+    fun selectCatalogTab(tab: CashierCatalogTab) {
+        _uiState.update { it.copy(catalogTab = tab) }
     }
 
     fun openAddCatalogItem(prefillName: String = "") {

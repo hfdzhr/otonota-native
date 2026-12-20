@@ -16,6 +16,7 @@ import id.otonota.nativeapp.R
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoTextField
+import id.otonota.nativeapp.ui.components.RupiahOutputTransformation
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoType
@@ -34,7 +35,7 @@ internal fun LinePriceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(28.dp),
         containerColor = Paper,
         title = {
             Text(
@@ -58,7 +59,9 @@ internal fun LinePriceDialog(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                     mono = true,
+                    prefixText = "Rp",
                     inputTransformation = CatalogPriceInputTransformation,
+                    outputTransformation = RupiahOutputTransformation,
                 )
                 editor.priceErrorRes?.let { errorRes ->
                     Spacer(Modifier.height(8.dp))
@@ -74,6 +77,7 @@ internal fun LinePriceDialog(
             OtoButton(
                 label = stringResource(R.string.line_price_save),
                 onClick = onSave,
+                style = OtoButtonStyle.Stamp,
             )
         },
         dismissButton = {

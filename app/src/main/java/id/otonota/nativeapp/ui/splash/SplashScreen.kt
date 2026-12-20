@@ -25,18 +25,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.R
-import id.otonota.nativeapp.ui.theme.BrandDeep
-import id.otonota.nativeapp.ui.theme.BrandWash
+import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.otoShadow
 
-/**
- * The opening mark on white paper stock, matching the white app bar of the
- * cashier screen so the transition does not flash a dark cover.
- */
 @Composable
 fun SplashRoute(
     onFinished: () -> Unit,
@@ -66,25 +61,25 @@ fun SplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            val markShape = RoundedCornerShape(8.dp)
+            val markShape = RoundedCornerShape(20.dp)
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .otoShadow(shape = markShape, elevation = 3.dp)
+                    .size(72.dp)
+                    .otoShadow(shape = markShape, elevation = 5.dp)
                     .clip(markShape)
-                    .background(BrandWash, markShape),
+                    .background(Ink, markShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.app_monogram),
                     style = OtoType.Amount,
-                    color = BrandDeep,
+                    color = Brand,
                 )
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.app_name).uppercase(),
-                style = OtoType.ShopName.copy(fontSize = 22.sp, letterSpacing = 3.sp),
+                text = stringResource(R.string.app_name),
+                style = OtoType.ScreenTitle.copy(fontSize = 26.sp),
                 color = Ink,
             )
         }

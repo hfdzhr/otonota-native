@@ -5,17 +5,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.ui.cashier.AllServicesRoute
 import id.otonota.nativeapp.ui.cashier.CashierPicksRoute
 import id.otonota.nativeapp.ui.cashier.CashierRoute
+import id.otonota.nativeapp.ui.cashier.PaymentRoute
 import id.otonota.nativeapp.ui.cashier.rememberCashierViewModel
 import id.otonota.nativeapp.ui.history.HistoryRoute
 import id.otonota.nativeapp.ui.settings.PrinterSettingsRoute
@@ -37,8 +41,12 @@ class MainActivity : ComponentActivity() {
             ),
         )
         super.onCreate(savedInstanceState)
+        val app = applicationContext as OtoNotaApplication
         setContent {
-            OtoNotaTheme {
+            val profile by app.shopProfileStore.profile.collectAsStateWithLifecycle(
+                initialValue = ShopProfile("Bengkel OtoNota"),
+            )
+            OtoNotaTheme(displayScale = profile.displayScale) {
                 val navController = rememberNavController()
                 NavHost(navController = navController, startDestination = "splash") {
                     composable("splash") {
@@ -78,6 +86,34 @@ class MainActivity : ComponentActivity() {
                                         launchSingleTop = true
                                     }
                                 },
+                                onOpenPayment = {
+                                    navController.navigate("payment") {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onPrinted = { total ->
+                                    navController.navigate("success?total=$total") {
+                                        launchSingleTop = true
+                                    }
+                                },
+                            )
+                        }
+                        composable("payment") { entry ->
+                            val flowEntry = remember(entry) {
+                                navController.getBackStackEntry("cashier_flow")
+                            }
+                            PaymentRoute(
+                                viewModel = rememberCashierViewModel(flowEntry),
+                                onBack = {
+                                    if (navController.currentDestination?.route == "payment") {
+                                        navController.popBackStack()
+                                    }
+                                },
+                                onOpenSettings = {
+                                    navController.navigate("printer_settings") {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onPrinted = { total ->
                                     navController.navigate("success?total=$total") {
                                         launchSingleTop = true
@@ -113,7 +149,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     composable("history") {
-                        val app = LocalContext.current.applicationContext as OtoNotaApplication
                         HistoryRoute(
                             onBack = {
                                 if (navController.currentDestination?.route == "history") {
@@ -141,11 +176,23 @@ class MainActivity : ComponentActivity() {
                         }),
                     ) { entry ->
                         val total = parseSuccessTotal(entry.arguments?.getString("total"))
+                        val cashierEntry = remember(entry) {
+                            runCatching { navController.getBackStackEntry("cashier_flow") }.getOrNull()
+                        }
+                        val cashierState = cashierEntry?.let { rememberCashierViewModel(it).uiState.collectAsStateWithLifecycle().value }
                         SuccessRoute(
                             total = total,
+                            receipt = cashierState?.lastPrintedReceipt,
+                            shopName = profile.shopName,
+                            shopAddress = profile.shopAddress,
                             onNewTransaction = {
                                 navController.navigate("cashier_flow") {
                                     popUpTo("cashier_flow") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onViewHistory = {
+                                navController.navigate("history") {
                                     launchSingleTop = true
                                 }
                             },

@@ -1,12 +1,12 @@
 package id.otonota.nativeapp.ui.cashier
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -36,10 +37,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,6 +50,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
@@ -59,6 +66,7 @@ import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.PrinterStatus
 import id.otonota.nativeapp.domain.SampleCatalog
 import id.otonota.nativeapp.domain.ServiceCategory
@@ -66,25 +74,22 @@ import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
 import id.otonota.nativeapp.printer.EscPosReceiptBuilder
 import id.otonota.nativeapp.store.DefaultCatalog
-import id.otonota.nativeapp.ui.components.AttentionRule
 import id.otonota.nativeapp.ui.components.CatalogListRow
 import id.otonota.nativeapp.ui.components.CouponCard
 import id.otonota.nativeapp.ui.components.CouponEmptyHint
-import id.otonota.nativeapp.ui.components.CouponHead
 import id.otonota.nativeapp.ui.components.HairlineRule
 import id.otonota.nativeapp.ui.components.OtoActionStripButton
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
 import id.otonota.nativeapp.ui.components.OtoIcon
+import id.otonota.nativeapp.ui.components.OtoTextButton
 import id.otonota.nativeapp.ui.components.OtoTextField
 import id.otonota.nativeapp.ui.components.PrinterStatusBar
 import id.otonota.nativeapp.ui.components.ReceiptSheetCard
-import id.otonota.nativeapp.ui.components.SectionLabel
-import id.otonota.nativeapp.ui.components.ServicePickCard
+import id.otonota.nativeapp.ui.components.StepperRail
+import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.BrandDeep
-import id.otonota.nativeapp.ui.theme.BrandWash
-import id.otonota.nativeapp.ui.theme.Carbon
 import id.otonota.nativeapp.ui.theme.Ground
 import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
@@ -109,10 +114,16 @@ data class CashierActions(
     val onPlateNumberChange: (String) -> Unit = {},
     val onBikeModelChange: (String) -> Unit = {},
     val onCustomerNameChange: (String) -> Unit = {},
+    val onCustomerPhoneChange: (String) -> Unit = {},
+    val onClearVehicle: () -> Unit = {},
+    val onSelectCatalogTab: (CashierCatalogTab) -> Unit = {},
+    val onSelectPaymentMethod: (PaymentMethod) -> Unit = {},
+    val onCashReceivedChange: (String) -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onOpenPrinterSettings: () -> Unit = {},
     val onOpenAllServices: () -> Unit = {},
     val onOpenManagePicks: () -> Unit = {},
+    val onGoToPayment: () -> Unit = {},
     val onPrint: () -> Unit = {},
     val onCatalogSearchChange: (String) -> Unit = {},
     val onToggleManageCatalog: () -> Unit = {},
@@ -154,6 +165,7 @@ internal fun CashierViewModel.toActions(
     onOpenPrinterSettings: () -> Unit = {},
     onOpenAllServices: () -> Unit = {},
     onOpenManagePicks: () -> Unit = {},
+    onGoToPayment: () -> Unit = {},
     onPrint: () -> Unit = {},
 ): CashierActions = CashierActions(
     onAddItem = ::addItem,
@@ -166,10 +178,16 @@ internal fun CashierViewModel.toActions(
     onPlateNumberChange = ::updatePlateNumber,
     onBikeModelChange = ::updateBikeModel,
     onCustomerNameChange = ::updateCustomerName,
+    onCustomerPhoneChange = ::updateCustomerPhone,
+    onClearVehicle = ::clearVehicle,
+    onSelectCatalogTab = ::selectCatalogTab,
+    onSelectPaymentMethod = ::selectPaymentMethod,
+    onCashReceivedChange = ::updateCashReceived,
     onOpenHistory = onOpenHistory,
     onOpenPrinterSettings = onOpenPrinterSettings,
     onOpenAllServices = onOpenAllServices,
     onOpenManagePicks = onOpenManagePicks,
+    onGoToPayment = onGoToPayment,
     onPrint = onPrint,
     onCatalogSearchChange = ::updateCatalogSearchQuery,
     onToggleManageCatalog = ::toggleManageCatalog,
@@ -193,6 +211,7 @@ fun CashierRoute(
     onOpenPrinterSettings: () -> Unit = {},
     onOpenAllServices: () -> Unit = {},
     onOpenManagePicks: () -> Unit = {},
+    onOpenPayment: () -> Unit = {},
     onPrinted: (Long) -> Unit = {},
     viewModel: CashierViewModel = rememberCashierViewModel(),
 ) {
@@ -231,6 +250,12 @@ fun CashierRoute(
             onOpenPrinterSettings = onOpenPrinterSettings,
             onOpenAllServices = onOpenAllServices,
             onOpenManagePicks = onOpenManagePicks,
+            onGoToPayment = {
+                if (viewModel.validatePrint(requireCashCover = false)) {
+                    viewModel.preparePayment()
+                    onOpenPayment()
+                }
+            },
             onPrint = {
                 if (viewModel.validatePrint() && !waitingForPermission) {
                     if (permissionState.status == BluetoothPermissionStatus.DENIED) {
@@ -252,8 +277,6 @@ fun CashierScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Ground)) {
-        // 700dp is the only breakpoint in the system: below it the carbon copy
-        // sits under Pilihan Kasir, above it the screen splits into two panes.
         val wide = maxWidth >= 700.dp
         val preview = receiptPreview(state)
 
@@ -264,6 +287,8 @@ fun CashierScreen(
                     shopName = state.shopName,
                     printerStatus = state.printerStatus,
                     printerName = state.printerName,
+                    hasVehicleInput = state.hasVehicleInput,
+                    hasItems = !state.isEmpty,
                     onOpenHistory = actions.onOpenHistory,
                     onOpenPrinterSettings = actions.onOpenPrinterSettings,
                 )
@@ -271,10 +296,12 @@ fun CashierScreen(
             bottomBar = {
                 if (!wide) {
                     TotalBar(
+                        itemCount = state.itemCount,
                         total = state.total,
-                        printEnabled = !state.isPrinting,
-                        isPrinting = state.isPrinting,
-                        onPrint = actions.onPrint,
+                        actionLabel = stringResource(R.string.action_go_to_pay),
+                        glyph = OtoGlyph.ArrowForward,
+                        enabled = !state.isPrinting,
+                        onAction = actions.onGoToPayment,
                         modifier = Modifier
                             .imePadding()
                             .navigationBarsPadding(),
@@ -360,7 +387,6 @@ internal fun CashierDialogs(
     }
 }
 
-/** The carbon copy's text, or null while the receipt is still empty. */
 @Composable
 private fun receiptPreview(state: CashierUiState): String? {
     val defaultShopName = stringResource(R.string.app_name)
@@ -369,6 +395,7 @@ private fun receiptPreview(state: CashierUiState): String? {
         state.plateNumber,
         state.bikeModel,
         state.customerName,
+        state.customerPhone,
         state.shopName,
         defaultShopName,
     ) {
@@ -409,15 +436,17 @@ private fun WideCashierLayout(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
             ) {
                 ReceiptSheetCard(previewText = preview, itemCount = state.itemCount)
             }
             TotalBar(
+                itemCount = state.itemCount,
                 total = state.total,
-                printEnabled = !state.isPrinting,
-                isPrinting = state.isPrinting,
-                onPrint = actions.onPrint,
+                actionLabel = stringResource(R.string.action_go_to_pay),
+                glyph = OtoGlyph.ArrowForward,
+                enabled = !state.isPrinting,
+                onAction = actions.onGoToPayment,
             )
         }
     }
@@ -431,16 +460,22 @@ private fun CashierContent(
     showReceipt: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    var receiptExpanded by rememberSaveable { mutableStateOf(true) }
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         VehicleCoupon(state = state, actions = actions)
         ServicePicksSection(state = state, actions = actions)
         if (showReceipt) {
-            ReceiptSheetCard(previewText = preview, itemCount = state.itemCount)
+            CollapsibleReceiptPreview(
+                previewText = preview,
+                itemCount = state.itemCount,
+                expanded = receiptExpanded,
+                onToggle = { receiptExpanded = !receiptExpanded },
+            )
         }
     }
 }
@@ -450,111 +485,141 @@ private fun CashierHeader(
     shopName: String,
     printerStatus: PrinterStatus,
     printerName: String?,
+    hasVehicleInput: Boolean,
+    hasItems: Boolean,
     onOpenHistory: () -> Unit,
     onOpenPrinterSettings: () -> Unit,
 ) {
+    val progress = when {
+        hasItems -> 0.5f
+        hasVehicleInput -> 0.25f
+        else -> 0f
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .otoShadow(elevation = 3.dp)
             .background(Paper)
-            .statusBarsPadding(),
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(start = 12.dp, end = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ShopMark()
             Spacer(Modifier.width(10.dp))
-            Text(
-                text = shopName.ifBlank { stringResource(R.string.app_name) },
-                style = OtoType.ShopName,
-                color = Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            HeaderTab(
-                glyph = OtoGlyph.History,
-                contentDescription = stringResource(R.string.action_history),
-                onClick = onOpenHistory,
-            )
-            HeaderTab(
-                glyph = OtoGlyph.Settings,
-                contentDescription = stringResource(R.string.action_printer_settings),
-                onClick = onOpenPrinterSettings,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = shopName.ifBlank { stringResource(R.string.app_name) },
+                    style = OtoType.ShopName,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.cashier_subtitle),
+                    style = OtoType.Meta.copy(fontSize = 13.sp),
+                    color = InkMuted,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            HeaderHistoryPill(onClick = onOpenHistory)
+            Spacer(Modifier.width(6.dp))
+            HeaderSettingsIcon(onClick = onOpenPrinterSettings)
         }
-        HairlineRule(color = SupportWash)
+
         PrinterStatusBar(
             status = printerStatus,
             printerName = printerName,
             onClick = onOpenPrinterSettings,
         )
-        if (printerStatus == PrinterStatus.NOT_SELECTED) {
-            AttentionRule()
-        }
-    }
-}
 
-/** The monogram: text, not a logo file, tinted in brand orange wash. */
-@Composable
-private fun ShopMark() {
-    val appName = stringResource(R.string.app_name)
-    val shape = RoundedCornerShape(5.dp)
-    Box(
-        modifier = Modifier
-            .size(29.dp)
-            .otoShadow(shape = shape, elevation = 1.5.dp)
-            .clip(shape)
-            .background(BrandWash, shape)
-            .semantics { contentDescription = appName },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.app_monogram),
-            style = OtoType.Stamp,
-            color = BrandDeep,
+        StepperRail(
+            step1Done = hasVehicleInput || hasItems,
+            step2Done = hasItems,
+            step3Done = false,
+            progressFraction = progress,
         )
     }
 }
 
 @Composable
-private fun HeaderTab(
-    glyph: OtoGlyph,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
+private fun ShopMark() {
+    val appName = stringResource(R.string.app_name)
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(shape)
+            .background(Ink, shape)
+            .semantics { contentDescription = appName },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.app_monogram),
+            style = OtoType.Stamp.copy(fontSize = 14.sp),
+            color = Brand,
+        )
+    }
+}
+
+@Composable
+private fun HeaderHistoryPill(onClick: () -> Unit) {
     val haptics = LocalHapticFeedback.current
-    val innerShape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(SupportWash, shape)
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OtoIcon(
+            glyph = OtoGlyph.History,
+            modifier = Modifier.size(19.dp),
+            tint = Ink,
+            strokeWidth = 2.dp,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.action_history),
+            style = OtoType.Label,
+            color = Ink,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun HeaderSettingsIcon(onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val desc = stringResource(R.string.action_printer_settings)
     Box(
         modifier = Modifier
             .size(48.dp)
-            .semantics { this.contentDescription = contentDescription }
+            .clip(CircleShape)
+            .background(SupportWash, CircleShape)
+            .semantics { contentDescription = desc }
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .otoShadow(shape = innerShape, elevation = 1.5.dp)
-                .clip(innerShape)
-                .background(Paper, innerShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            OtoIcon(
-                glyph = glyph,
-                modifier = Modifier.size(19.dp),
-                tint = Ink,
-                strokeWidth = 2.dp,
-            )
-        }
+        OtoIcon(
+            glyph = OtoGlyph.Settings,
+            modifier = Modifier.size(20.dp),
+            tint = Ink,
+            strokeWidth = 2.dp,
+        )
     }
 }
 
@@ -564,39 +629,72 @@ private fun VehicleCoupon(
     actions: CashierActions,
 ) {
     CouponCard {
-        CouponHead(
-            title = stringResource(R.string.section_vehicle),
-            number = "01",
-        )
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.section_vehicle_title),
+                        style = OtoType.SectionTitle,
+                        color = Ink,
+                    )
+                    Text(
+                        text = stringResource(R.string.section_vehicle_subtitle),
+                        style = OtoType.Meta,
+                        color = InkMuted,
+                    )
+                }
+                OtoTextButton(
+                    label = stringResource(R.string.action_clear_vehicle),
+                    onClick = actions.onClearVehicle,
+                    color = InkMuted,
+                )
+            }
+
             OtoTextField(
                 value = state.plateNumber.replace(" ", ""),
                 onValueChange = actions.onPlateNumberChange,
                 label = stringResource(R.string.field_plate),
                 placeholder = stringResource(R.string.field_plate_hint),
                 mono = true,
+                leadingBadge = stringResource(R.string.plate_badge),
+                highContrastBorder = true,
                 inputTransformation = PlateNumberInputTransformation,
                 outputTransformation = PlateNumberOutputTransformation,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                OtoTextField(
-                    value = state.bikeModel,
-                    onValueChange = actions.onBikeModelChange,
-                    label = stringResource(R.string.field_bike),
-                    placeholder = stringResource(R.string.field_bike_hint),
-                    modifier = Modifier.weight(1f),
-                )
-                OtoTextField(
-                    value = state.customerName,
-                    onValueChange = actions.onCustomerNameChange,
-                    label = stringResource(R.string.field_customer),
-                    placeholder = stringResource(R.string.field_customer_hint),
-                    modifier = Modifier.weight(1f),
-                )
-            }
+
+            OtoTextField(
+                value = state.customerName,
+                onValueChange = actions.onCustomerNameChange,
+                label = stringResource(R.string.field_customer),
+                placeholder = stringResource(R.string.field_customer_hint),
+                capitalization = KeyboardCapitalization.Words,
+                leadingGlyph = OtoGlyph.User,
+            )
+
+            OtoTextField(
+                value = state.bikeModel,
+                onValueChange = actions.onBikeModelChange,
+                label = stringResource(R.string.field_bike),
+                placeholder = stringResource(R.string.field_bike_hint),
+                capitalization = KeyboardCapitalization.Words,
+                leadingGlyph = OtoGlyph.Bike,
+            )
+
+            OtoTextField(
+                value = state.customerPhone,
+                onValueChange = actions.onCustomerPhoneChange,
+                label = stringResource(R.string.field_phone),
+                placeholder = stringResource(R.string.field_phone_hint),
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Done,
+                leadingGlyph = OtoGlyph.Phone,
+            )
         }
     }
 }
@@ -606,223 +704,295 @@ private fun ServicePicksSection(
     state: CashierUiState,
     actions: CashierActions,
 ) {
-    val picks = state.cashierPicks
-    val unpinnedLines = state.unpinnedSelectedLines
+    val visibleItems = state.visibleCashierCatalog
+    val hasSearch = state.catalogSearchQuery.isNotBlank()
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        CouponCard {
-            CouponHead(
-                title = stringResource(R.string.section_service),
-                number = "02",
-                trailing = {
-                    HeaderAction(
-                        label = stringResource(R.string.catalog_manage),
-                        onClick = actions.onOpenManagePicks,
+    CouponCard {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.section_services_title),
+                        style = OtoType.SectionTitle,
+                        color = Ink,
                     )
-                },
-            )
-        }
-
-        OtoActionStripButton(
-            label = stringResource(R.string.cashier_all_services),
-            glyph = OtoGlyph.ChevronRight,
-            onClick = actions.onOpenAllServices,
-        )
-
-        if (picks.isEmpty()) {
-            CouponCard {
-                CouponEmptyHint(
-                    title = stringResource(R.string.cashier_picks_empty_title),
-                    body = stringResource(R.string.cashier_picks_empty_hint),
+                    Text(
+                        text = stringResource(R.string.section_services_subtitle),
+                        style = OtoType.Meta,
+                        color = InkMuted,
+                    )
+                }
+                OtoTextButton(
+                    label = stringResource(R.string.cashier_picks_manage_title),
+                    onClick = actions.onOpenManagePicks,
+                    color = BrandDeep,
                 )
             }
-        } else {
-            picks.chunked(2).forEach { pair ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    pair.forEach { item ->
+
+            OtoTextField(
+                value = state.catalogSearchQuery,
+                onValueChange = actions.onCatalogSearchChange,
+                label = stringResource(R.string.all_services_search_label),
+                placeholder = stringResource(R.string.all_services_search_hint),
+                imeAction = ImeAction.Search,
+                leadingGlyph = OtoGlyph.Search,
+                trailing = if (hasSearch) {
+                    {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(SupportWash, CircleShape)
+                                .clickable { actions.onCatalogSearchChange("") },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            OtoIcon(
+                                glyph = OtoGlyph.Close,
+                                modifier = Modifier.size(16.dp),
+                                tint = Ink,
+                                strokeWidth = 2.2.dp,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterTabPill(
+                    label = stringResource(R.string.tab_cashier_picks, state.cashierPicks.size),
+                    selected = state.catalogTab == CashierCatalogTab.PICKS && !hasSearch,
+                    onClick = { actions.onSelectCatalogTab(CashierCatalogTab.PICKS) },
+                )
+                FilterTabPill(
+                    label = stringResource(R.string.tab_all_services, state.catalog.size),
+                    selected = state.catalogTab == CashierCatalogTab.ALL && !hasSearch,
+                    onClick = { actions.onSelectCatalogTab(CashierCatalogTab.ALL) },
+                )
+            }
+
+            if (visibleItems.isEmpty()) {
+                CouponEmptyHint(
+                    title = stringResource(
+                        if (state.catalog.isEmpty()) {
+                            R.string.cashier_picks_empty_title
+                        } else {
+                            R.string.all_services_empty_search_title
+                        },
+                    ),
+                    body = stringResource(
+                        if (state.catalog.isEmpty()) {
+                            R.string.cashier_picks_empty_hint
+                        } else {
+                            R.string.all_services_empty_search_hint
+                        },
+                    ),
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    visibleItems.forEach { item ->
                         val line = state.lineOf(item.id)
-                        ServicePickCard(
+                        val showPickBadge = (state.catalogTab == CashierCatalogTab.ALL || hasSearch) &&
+                            state.cashierPickIds.contains(item.id)
+                        CatalogListRow(
                             item = item,
                             quantity = line?.quantity ?: 0,
                             unitPrice = line?.unitPrice ?: item.price,
+                            badgeText = if (showPickBadge) stringResource(R.string.cashier_pick_badge) else null,
                             onAdd = { actions.onAddItem(item) },
                             onIncrement = { actions.onIncrement(item.id) },
                             onDecrement = { actions.onDecrement(item.id) },
                             onEditPrice = { actions.onOpenLinePriceEditor(item.id) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
                         )
-                    }
-                    if (pair.size == 1) {
-                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
-        }
 
-        if (unpinnedLines.isNotEmpty()) {
-            Spacer(Modifier.height(2.dp))
-            SectionLabel(text = stringResource(R.string.cashier_extra_selected_label))
-            unpinnedLines.forEach { line ->
-                CatalogListRow(
-                    item = line.item,
-                    quantity = line.quantity,
-                    unitPrice = line.unitPrice,
-                    onAdd = { actions.onAddItem(line.item) },
-                    onIncrement = { actions.onIncrement(line.item.id) },
-                    onDecrement = { actions.onDecrement(line.item.id) },
-                    onEditPrice = { actions.onOpenLinePriceEditor(line.item.id) },
-                )
-            }
+            OtoActionStripButton(
+                label = if (hasSearch) {
+                    stringResource(R.string.add_service_button_query, state.catalogSearchQuery.trim())
+                } else {
+                    stringResource(R.string.add_service_button_default)
+                },
+                glyph = OtoGlyph.Plus,
+                onClick = { actions.onOpenAddCatalogItem(state.catalogSearchQuery) },
+            )
         }
     }
 }
 
 @Composable
-private fun HeaderAction(label: String, onClick: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
+private fun FilterTabPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(50)
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .clickable {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .padding(horizontal = 14.dp),
+            .clip(shape)
+            .background(if (selected) Ink else Ground, shape)
+            .border(1.5.dp, if (selected) Ink else Hairline, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = OtoType.Button.copy(fontSize = 14.sp),
-            color = BrandDeep,
+            style = OtoType.Label,
+            color = if (selected) Paper else InkMuted,
+            maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun CollapsibleReceiptPreview(
+    previewText: String?,
+    itemCount: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CouponCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggle)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.receipt_preview_title),
+                        style = OtoType.SectionTitle,
+                        color = Ink,
+                    )
+                    Text(
+                        text = if (itemCount > 0) {
+                            stringResource(R.string.receipt_preview_ready, itemCount)
+                        } else {
+                            stringResource(R.string.receipt_empty_title)
+                        },
+                        style = OtoType.Meta,
+                        color = InkMuted,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Ground, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OtoIcon(
+                        glyph = OtoGlyph.ChevronDown,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(if (expanded) 0f else -90f),
+                        tint = Ink,
+                        strokeWidth = 2.2.dp,
+                    )
+                }
+            }
+        }
+        if (expanded) {
+            ReceiptSheetCard(previewText = previewText, itemCount = itemCount)
+        }
     }
 }
 
 @Composable
 private fun TotalBar(
+    itemCount: Int,
     total: Long,
-    printEnabled: Boolean,
-    isPrinting: Boolean,
-    onPrint: () -> Unit,
+    actionLabel: String,
+    glyph: OtoGlyph,
+    enabled: Boolean,
+    onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .otoShadow(elevation = 6.dp)
+            .otoShadow(elevation = 8.dp)
             .background(Paper),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(BrandDeep),
-        )
+        HairlineRule(color = Hairline)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.total_label).uppercase(),
-                    style = OtoType.Label.copy(fontSize = 10.5.sp),
+                    text = if (itemCount > 0) {
+                        stringResource(R.string.dock_total_with_items, itemCount)
+                    } else {
+                        stringResource(R.string.dock_no_items)
+                    },
+                    style = OtoType.Meta.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                     color = InkMuted,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = Rupiah.format(total),
-                    // Shrinks instead of clipping when the amount outgrows the
-                    // bar on a narrow phone.
                     style = OtoType.Amount.copy(
                         fontSize = TextUnit.Unspecified,
                         lineHeight = TextUnit.Unspecified,
                     ),
-                    color = Carbon,
+                    color = Ink,
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(
                         minFontSize = 18.sp,
-                        maxFontSize = 27.sp,
+                        maxFontSize = 26.sp,
                         stepSize = 1.sp,
                     ),
                 )
             }
             Spacer(Modifier.width(12.dp))
             OtoButton(
-                label = stringResource(if (isPrinting) R.string.action_printing else R.string.action_print),
-                onClick = onPrint,
+                label = actionLabel,
+                onClick = onAction,
                 style = OtoButtonStyle.Stamp,
-                glyph = if (isPrinting) null else OtoGlyph.Print,
-                enabled = printEnabled,
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.widthIn(min = 132.dp),
+                glyph = glyph,
+                enabled = enabled,
+                contentPadding = PaddingValues(horizontal = 18.dp),
+                modifier = Modifier.widthIn(min = 148.dp),
             )
         }
     }
 }
 
-@Preview(name = "Kasir kosong", showBackground = true, widthDp = 392, heightDp = 860)
-@Composable
-private fun CashierEmptyPreview() {
-    OtoNotaTheme {
-        CashierScreen(
-            state = CashierUiState(
-                shopName = "Bengkel Maju Jaya",
-                catalog = SampleCatalog.items,
-                cashierPickIds = DefaultCatalog.defaultCashierPickIds,
-            ),
-            actions = CashierActions(),
-        )
-    }
-}
-
-@Preview(name = "Kasir terisi", showBackground = true, widthDp = 392, heightDp = 900)
+@Preview(name = "Kasir", showBackground = true, widthDp = 392, heightDp = 860)
 @Composable
 private fun CashierFilledPreview() {
     val catalog = SampleCatalog.items
     OtoNotaTheme {
         CashierScreen(
             state = CashierUiState(
-                shopName = "Bengkel Maju Jaya",
+                shopName = "Pancalan Motor",
                 catalog = catalog,
                 cashierPickIds = DefaultCatalog.defaultCashierPickIds,
                 lines = listOf(
-                    CartLine(catalog[0], 2),
-                    CartLine(catalog[3], 1),
+                    CartLine(catalog[0], 1),
+                    CartLine(catalog[2], 1),
                 ),
-                plateNumber = "B 1234 XYZ",
-                bikeModel = "Vario 125",
-                customerName = "Pak Budi",
-                printerName = "Xantri BT-58D",
-            ),
-            actions = CashierActions(),
-        )
-    }
-}
-
-@Preview(name = "Kasir tablet", showBackground = true, widthDp = 900, heightDp = 700)
-@Composable
-private fun CashierTabletPreview() {
-    val catalog = SampleCatalog.items
-    OtoNotaTheme {
-        CashierScreen(
-            state = CashierUiState(
-                shopName = "Bengkel Maju Jaya",
-                catalog = catalog,
-                cashierPickIds = DefaultCatalog.defaultCashierPickIds,
-                lines = listOf(
-                    CartLine(catalog[1], 1),
-                    CartLine(catalog[5], 2),
-                ),
+                plateNumber = "AB 1234 XY",
+                bikeModel = "Yamaha NMAX",
+                customerName = "Budi Santoso",
                 printerName = "Xantri BT-58D",
             ),
             actions = CashierActions(),

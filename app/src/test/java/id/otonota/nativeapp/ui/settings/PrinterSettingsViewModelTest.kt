@@ -1,5 +1,6 @@
 package id.otonota.nativeapp.ui.settings
 
+import id.otonota.nativeapp.domain.DisplayScale
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
@@ -161,6 +162,33 @@ class PrinterSettingsViewModelTest {
         assertFalse(viewModel.uiState.value.canSaveShopName)
         viewModel.saveShopName()
         assertEquals(0, shopProfileStore.saveCount)
+    }
+
+    @Test
+    fun `saving bank info and text scale updates shop profile without losing existing fields`() = runTest {
+        val viewModel = viewModel()
+        viewModel.updateShopAddress("Jl. Pancalan No. 12")
+        viewModel.saveShopName()
+
+        viewModel.updateBankName("BCA")
+        viewModel.updateBankAccount("1234-5678-90")
+        viewModel.updateBankHolder("Pancalan Motor")
+        assertEquals("1234567890", viewModel.uiState.value.bankAccountInput)
+        assertTrue(viewModel.uiState.value.canSaveBankInfo)
+
+        viewModel.saveBankInfo()
+        viewModel.setDisplayScale(DisplayScale.EXTRA_LARGE)
+
+        val saved = shopProfileStore.current.value
+        assertEquals("Bengkel OtoNota", saved.shopName)
+        assertEquals("Jl. Pancalan No. 12", saved.shopAddress)
+        assertEquals("BCA", saved.bankName)
+        assertEquals("1234567890", saved.bankAccount)
+        assertEquals("Pancalan Motor", saved.bankHolder)
+        assertEquals(DisplayScale.EXTRA_LARGE, saved.displayScale)
+
+        viewModel.setDisplayScale(DisplayScale.COMPACT)
+        assertEquals(DisplayScale.COMPACT, shopProfileStore.current.value.displayScale)
     }
 
     private class FakePrinterStore : PrinterStore {

@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -37,28 +38,35 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.R
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptPrinter
 import id.otonota.nativeapp.domain.ReceiptRepository
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
 import id.otonota.nativeapp.ui.components.CouponCard
+import id.otonota.nativeapp.ui.components.HairlineRule
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
 import id.otonota.nativeapp.ui.components.OtoIconButton
 import id.otonota.nativeapp.ui.components.OtoTextField
 import id.otonota.nativeapp.ui.components.SecondaryTopBar
-import id.otonota.nativeapp.ui.components.SectionLabel
+import id.otonota.nativeapp.ui.components.StateStamp
 import id.otonota.nativeapp.ui.print.messageRes
-import id.otonota.nativeapp.ui.theme.Carbon
-import id.otonota.nativeapp.ui.theme.CarbonCopy
+import id.otonota.nativeapp.ui.theme.Brand
+import id.otonota.nativeapp.ui.theme.BrandDeep
+import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Ground
+import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
 import id.otonota.nativeapp.ui.theme.StampRed
+import id.otonota.nativeapp.ui.theme.StampRedWash
+import id.otonota.nativeapp.ui.theme.SupportWash
+import id.otonota.nativeapp.ui.theme.otoShadow
 import id.otonota.nativeapp.util.Rupiah
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -130,6 +138,7 @@ fun HistoryScreen(
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.history_title),
+                backLabel = stringResource(R.string.action_back),
                 onBack = onBack,
             )
         },
@@ -139,7 +148,7 @@ fun HistoryScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -159,10 +168,8 @@ fun HistoryScreen(
                     onValueChange = onSearchChange,
                     label = stringResource(R.string.history_search_label),
                     placeholder = stringResource(R.string.history_search_hint),
+                    leadingGlyph = OtoGlyph.Search,
                 )
-            }
-            item {
-                SectionLabel(text = stringResource(R.string.history_list_title))
             }
             when {
                 state.isLoading -> item { HistoryMessage(R.string.history_loading) }
@@ -189,7 +196,7 @@ fun HistoryScreen(
         val receipt = state.receipts.firstOrNull { it.id == state.pendingDeleteId }
         AlertDialog(
             onDismissRequest = onCancelDelete,
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = Paper,
             title = {
                 Text(
@@ -240,8 +247,14 @@ private fun MonthSelector(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
 ) {
+    val pillShape = RoundedCornerShape(50)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .otoShadow(shape = pillShape, elevation = 2.dp)
+            .clip(pillShape)
+            .background(Paper, pillShape)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OtoIconButton(
@@ -250,6 +263,7 @@ private fun MonthSelector(
             onClick = onPreviousMonth,
             size = 48.dp,
             tint = Ink,
+            background = SupportWash,
         )
         Text(
             text = label,
@@ -266,44 +280,48 @@ private fun MonthSelector(
             onClick = onNextMonth,
             size = 48.dp,
             tint = Ink,
+            background = SupportWash,
         )
     }
 }
 
-/**
- * The month at a glance. Rendered on the same lilac as the carbon copy, because
- * this figure is the sum of everything that was printed.
- */
+/** Dark black-and-orange monthly summary card matching the web prototype. */
 @Composable
 private fun MonthlySummary(total: Long, count: Int) {
-    CouponCard(background = CarbonCopy) {
+    CouponCard(background = Ink, elevation = 5.dp) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.history_summary_title).uppercase(),
-                style = OtoType.Label,
-                color = Carbon,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.history_summary_title),
+                    style = OtoType.Label,
+                    color = Paper.copy(alpha = 0.78f),
+                )
+                StateStamp(
+                    text = pluralStringResource(R.plurals.history_receipt_count, count, count),
+                    color = Ink,
+                    background = Brand,
+                )
+            }
             Text(
                 text = Rupiah.format(total),
-                style = OtoType.Amount.copy(
+                style = OtoType.AmountLarge.copy(
                     fontSize = TextUnit.Unspecified,
                     lineHeight = TextUnit.Unspecified,
                 ),
-                color = Carbon,
+                color = Paper,
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 20.sp,
-                    maxFontSize = 27.sp,
+                    minFontSize = 22.sp,
+                    maxFontSize = 32.sp,
                     stepSize = 1.sp,
                 ),
-            )
-            Text(
-                text = pluralStringResource(R.plurals.history_receipt_count, count, count),
-                style = OtoType.Meta,
-                color = Carbon,
             )
         }
     }
@@ -318,47 +336,94 @@ private fun ReceiptHistoryCard(
 ) {
     val plate = receipt.plateNumber?.takeIf { it.isNotBlank() }
     val customer = receipt.customerName?.takeIf { it.isNotBlank() }
+    val bike = receipt.vehicleModel?.takeIf { it.isNotBlank() }
+    val itemsSummary = receipt.items.joinToString(", ") { "${it.qty}× ${it.name}" }
+    val methodText = when (receipt.paymentMethod) {
+        PaymentMethod.CASH -> stringResource(R.string.payment_method_cash)
+        PaymentMethod.QRIS -> stringResource(R.string.payment_method_qris)
+        PaymentMethod.TRANSFER -> receipt.bankName?.takeIf { it.isNotBlank() }?.let {
+            stringResource(R.string.payment_method_transfer_bank, it)
+        } ?: stringResource(R.string.payment_method_transfer)
+    }
+
     CouponCard {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                val badgeShape = RoundedCornerShape(9.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(badgeShape)
+                        .background(if (plate != null) Ink else SupportWash, badgeShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = plate ?: customer ?: stringResource(R.string.history_no_plate),
-                        style = if (plate != null) OtoType.Plate else OtoType.BodyStrong,
-                        color = Ink,
+                        text = plate ?: stringResource(R.string.history_no_plate),
+                        style = if (plate != null) OtoType.Plate.copy(fontSize = 14.sp) else OtoType.Label,
+                        color = if (plate != null) Paper else InkMuted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    secondaryLines(receipt, plate, customer).forEach { line ->
-                        Text(
-                            text = line,
-                            style = OtoType.Meta,
-                            color = InkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        text = receipt.createdAt.format(timeFormat),
-                        style = OtoType.MetaMono,
-                        color = InkMuted,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = Rupiah.format(receipt.totalAmount),
-                    style = OtoType.Figure,
-                    color = Carbon,
+                    text = receipt.createdAt.format(timeFormat),
+                    style = OtoType.MetaMono,
+                    color = InkMuted,
                     maxLines = 1,
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val headline = listOfNotNull(customer, bike).joinToString(" · ")
+                        .ifEmpty { stringResource(R.string.payment_general_customer) }
+                    Text(
+                        text = headline,
+                        style = OtoType.BodyStrong,
+                        color = Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    StateStamp(
+                        text = methodText,
+                        color = BrandDeep,
+                        background = BrandWash,
+                    )
+                }
+                if (itemsSummary.isNotEmpty()) {
+                    Text(
+                        text = itemsSummary,
+                        style = OtoType.Meta,
+                        color = InkMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            HairlineRule(color = Hairline)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = Rupiah.format(receipt.totalAmount),
+                    style = OtoType.Amount.copy(fontSize = 20.sp),
+                    color = Ink,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
                 OtoButton(
                     label = stringResource(R.string.history_print_again),
                     onClick = onReprint,
@@ -368,38 +433,34 @@ private fun ReceiptHistoryCard(
                     height = 48.dp,
                     contentPadding = PaddingValues(horizontal = 14.dp),
                 )
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 OtoIconButton(
                     glyph = OtoGlyph.Trash,
                     contentDescription = stringResource(R.string.history_delete),
                     onClick = onDelete,
                     size = 48.dp,
                     tint = StampRed,
+                    background = StampRedWash,
                 )
             }
         }
     }
 }
 
-/** Customer and bike, skipping whichever one already became the headline. */
-private fun secondaryLines(receipt: Receipt, plate: String?, customer: String?): List<String> =
-    listOfNotNull(
-        customer.takeIf { plate != null },
-        receipt.vehicleModel?.takeIf { it.isNotBlank() },
-    )
-
 @Composable
 private fun HistoryMessage(messageRes: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-    ) {
-        Text(
-            text = stringResource(messageRes),
-            style = OtoType.Body,
-            color = InkMuted,
-        )
+    CouponCard {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+        ) {
+            Text(
+                text = stringResource(messageRes),
+                style = OtoType.Body,
+                color = InkMuted,
+            )
+        }
     }
 }
 
@@ -407,7 +468,7 @@ private fun HistoryMessage(messageRes: Int) {
 private fun HistoryErrorDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(28.dp),
         containerColor = Paper,
         title = {
             Text(

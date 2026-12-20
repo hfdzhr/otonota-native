@@ -183,23 +183,25 @@ private fun CashierPickManageRow(
     onDelete: () -> Unit,
 ) {
     val pinned = pickIndex != null
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(22.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .otoShadow(shape = shape, elevation = if (pinned) 4.dp else 2.dp)
+            .otoShadow(shape = shape, elevation = if (pinned) 4.dp else 1.dp)
             .clip(shape)
             .background(Paper, shape)
-            .padding(12.dp),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CatalogItemHeader(
             item = item,
             unitPrice = item.price,
             badgeText = pickIndex?.let {
-                "· ${stringResource(R.string.cashier_picks_order_badge, it + 1)}"
+                stringResource(R.string.cashier_picks_order_badge, it + 1)
             },
             badgeColor = BrandDeep,
+            showCheckCircle = true,
+            selected = pinned,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),

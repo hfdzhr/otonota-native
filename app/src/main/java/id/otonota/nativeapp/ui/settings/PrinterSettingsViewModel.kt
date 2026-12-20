@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.otonota.nativeapp.R
+import id.otonota.nativeapp.domain.DisplayScale
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
@@ -39,6 +40,8 @@ class PrinterSettingsViewModel(
     val events: Flow<PrinterSettingsEvent> = _events.receiveAsFlow()
 
     private var shopNameDirty = false
+    private var shopAddressDirty = false
+    private var bankDirty = false
 
     init {
         viewModelScope.launch {
@@ -52,6 +55,15 @@ class PrinterSettingsViewModel(
                     state.copy(
                         savedShopName = profile.shopName,
                         shopNameInput = if (shopNameDirty) state.shopNameInput else profile.shopName,
+                        savedShopAddress = profile.shopAddress,
+                        shopAddressInput = if (shopAddressDirty) state.shopAddressInput else profile.shopAddress,
+                        savedBankName = profile.bankName,
+                        bankNameInput = if (bankDirty) state.bankNameInput else profile.bankName,
+                        savedBankAccount = profile.bankAccount,
+                        bankAccountInput = if (bankDirty) state.bankAccountInput else profile.bankAccount,
+                        savedBankHolder = profile.bankHolder,
+                        bankHolderInput = if (bankDirty) state.bankHolderInput else profile.bankHolder,
+                        displayScale = profile.displayScale,
                     )
                 }
             }
@@ -63,17 +75,55 @@ class PrinterSettingsViewModel(
         _uiState.update { it.copy(shopNameInput = value) }
     }
 
+    fun updateShopAddress(value: String) {
+        shopAddressDirty = true
+        _uiState.update { it.copy(shopAddressInput = value) }
+    }
+
+    fun updateBankName(value: String) {
+        bankDirty = true
+        _uiState.update { it.copy(bankNameInput = value) }
+    }
+
+    fun updateBankAccount(value: String) {
+        bankDirty = true
+        _uiState.update { it.copy(bankAccountInput = value.filter(Char::isDigit).take(24)) }
+    }
+
+    fun updateBankHolder(value: String) {
+        bankDirty = true
+        _uiState.update { it.copy(bankHolderInput = value) }
+    }
+
     fun saveShopName() {
         val state = _uiState.value
-        val trimmed = state.shopNameInput.trim()
-        if (state.isSavingShopName || trimmed.isEmpty() || trimmed == state.savedShopName) return
+        val trimmedName = state.shopNameInput.trim()
+        val trimmedAddress = state.shopAddressInput.trim()
+        if (state.isSavingShopName || trimmedName.isEmpty()) return
+        if (trimmedName == state.savedShopName && trimmedAddress == state.savedShopAddress) return
 
         _uiState.update { it.copy(isSavingShopName = true) }
         viewModelScope.launch {
             try {
-                shopProfileStore.save(ShopProfile(shopName = trimmed))
+                val updated = ShopProfile(
+                    shopName = trimmedName,
+                    shopAddress = trimmedAddress,
+                    bankName = state.savedBankName,
+                    bankAccount = state.savedBankAccount,
+                    bankHolder = state.savedBankHolder,
+                    displayScale = state.displayScale,
+                )
+                shopProfileStore.save(updated)
                 shopNameDirty = false
-                _uiState.update { it.copy(shopNameInput = trimmed, savedShopName = trimmed) }
+                shopAddressDirty = false
+                _uiState.update {
+                    it.copy(
+                        shopNameInput = trimmedName,
+                        savedShopName = trimmedName,
+                        shopAddressInput = trimmedAddress,
+                        savedShopAddress = trimmedAddress,
+                    )
+                }
                 _events.send(PrinterSettingsEvent.Message(R.string.shop_profile_saved))
             } catch (e: CancellationException) {
                 throw e
@@ -81,6 +131,75 @@ class PrinterSettingsViewModel(
                 _events.send(PrinterSettingsEvent.Message(R.string.shop_profile_save_failed))
             } finally {
                 _uiState.update { it.copy(isSavingShopName = false) }
+            }
+        }
+    }
+
+    fun saveBankInfo() {
+        val state = _uiState.value
+        val bank = state.bankNameInput.trim()
+        val account = state.bankAccountInput.trim()
+        val holder = state.bankHolderInput.trim()
+        if (state.isSavingBankInfo) return
+        if (bank.isEmpty() || account.isEmpty()) {
+            _events.trySend(PrinterSettingsEvent.Message(R.string.bank_save_invalid))
+            return
+        }
+
+        _uiState.update { it.copy(isSavingBankInfo = true) }
+        viewModelScope.launch {
+            try {
+                val updated = ShopProfile(
+                    shopName = state.savedShopName.ifBlank { "Bengkel OtoNota" },
+                    shopAddress = state.savedShopAddress,
+                    bankName = bank,
+                    bankAccount = account,
+                    bankHolder = holder,
+                    displayScale = state.displayScale,
+                )
+                shopProfileStore.save(updated)
+                bankDirty = false
+                _uiState.update {
+                    it.copy(
+                        bankNameInput = bank,
+                        savedBankName = bank,
+                        bankAccountInput = account,
+                        savedBankAccount = account,
+                        bankHolderInput = holder,
+                        savedBankHolder = holder,
+                    )
+                }
+                _events.send(PrinterSettingsEvent.Message(R.string.bank_saved))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(PrinterSettingsEvent.Message(R.string.shop_profile_save_failed))
+            } finally {
+                _uiState.update { it.copy(isSavingBankInfo = false) }
+            }
+        }
+    }
+
+    fun setDisplayScale(scale: DisplayScale) {
+        val state = _uiState.value
+        if (state.displayScale == scale) return
+        _uiState.update { it.copy(displayScale = scale) }
+        viewModelScope.launch {
+            try {
+                shopProfileStore.save(
+                    ShopProfile(
+                        shopName = state.savedShopName.ifBlank { "Bengkel OtoNota" },
+                        shopAddress = state.savedShopAddress,
+                        bankName = state.savedBankName,
+                        bankAccount = state.savedBankAccount,
+                        bankHolder = state.savedBankHolder,
+                        displayScale = scale,
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep UI responsive even if write fails.
             }
         }
     }

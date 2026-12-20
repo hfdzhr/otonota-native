@@ -42,6 +42,7 @@ import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoIcon
 import id.otonota.nativeapp.ui.components.OtoTextField
+import id.otonota.nativeapp.ui.components.RupiahOutputTransformation
 import id.otonota.nativeapp.ui.components.categoryGlyph
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.BrandWash
@@ -53,7 +54,6 @@ import id.otonota.nativeapp.ui.theme.StampRedDeep
 import id.otonota.nativeapp.ui.theme.StampRedWash
 import id.otonota.nativeapp.ui.theme.SupportWash
 import id.otonota.nativeapp.ui.theme.otoShadow
-import id.otonota.nativeapp.util.Rupiah
 
 private val CatalogNameInputTransformation = InputTransformation {
     replaceWith(asCharSequence().toString().take(CatalogEditorState.MAX_NAME_LENGTH))
@@ -75,10 +75,6 @@ private fun TextFieldBuffer.replaceWith(target: String) {
     }
 }
 
-/**
- * Add or edit one service. The dialog is a borderless leaf of ticket stock
- * lifted with a soft shadow, using the same ruled fields as the cashier screen.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CatalogEditorDialog(
@@ -93,7 +89,7 @@ internal fun CatalogEditorDialog(
         onDismissRequest = { if (!editor.isSaving) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        val shape = RoundedCornerShape(4.dp)
+        val shape = RoundedCornerShape(28.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,13 +111,13 @@ internal fun CatalogEditorDialog(
             val errors = listOfNotNull(editor.nameErrorRes, editor.priceErrorRes)
             if (errors.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
-                val errorShape = RoundedCornerShape(3.dp)
+                val errorShape = RoundedCornerShape(14.dp)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(errorShape)
                         .background(StampRedWash, errorShape)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     errors.forEach { errorRes ->
@@ -134,7 +130,7 @@ internal fun CatalogEditorDialog(
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             OtoTextField(
                 value = editor.name,
                 onValueChange = onNameChange,
@@ -154,7 +150,7 @@ internal fun CatalogEditorDialog(
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             OtoTextField(
                 value = editor.priceInput,
                 onValueChange = onPriceChange,
@@ -164,23 +160,16 @@ internal fun CatalogEditorDialog(
                 imeAction = ImeAction.Done,
                 enabled = !editor.isSaving,
                 mono = true,
+                prefixText = "Rp",
                 inputTransformation = CatalogPriceInputTransformation,
+                outputTransformation = RupiahOutputTransformation,
             )
-            val parsedPrice = editor.parsedPrice
-            if (parsedPrice != null && parsedPrice > 0L) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = Rupiah.format(parsedPrice),
-                    style = OtoType.Meta,
-                    color = BrandDeep,
-                )
-            }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.catalog_field_category).uppercase(),
+                text = stringResource(R.string.catalog_field_category),
                 style = OtoType.Label,
-                color = InkMuted,
+                color = Ink,
             )
             Spacer(Modifier.height(8.dp))
             FlowRow(
@@ -212,8 +201,8 @@ internal fun CatalogEditorDialog(
                     ),
                     onClick = onSave,
                     enabled = !editor.isSaving,
-                    style = OtoButtonStyle.Primary,
-                    modifier = Modifier.weight(1f),
+                    style = OtoButtonStyle.Stamp,
+                    modifier = Modifier.weight(1.3f),
                 )
             }
         }
@@ -228,18 +217,17 @@ private fun CategoryChip(
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(3.dp)
+    val shape = RoundedCornerShape(50)
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .otoShadow(shape = shape, elevation = 1.dp)
             .clip(shape)
             .background(if (selected) BrandWash else SupportWash, shape)
             .clickable(enabled = enabled) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OtoIcon(
@@ -251,7 +239,7 @@ private fun CategoryChip(
         Spacer(Modifier.width(7.dp))
         Text(
             text = stringResource(category.labelRes()),
-            style = OtoType.Body,
+            style = OtoType.Body.copy(fontSize = androidx.compose.ui.unit.TextUnit.Unspecified),
             color = if (selected) BrandDeep else InkMuted,
         )
     }
@@ -266,7 +254,7 @@ internal fun CatalogDeleteConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!isDeleting) onDismiss() },
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(28.dp),
         containerColor = Paper,
         title = {
             Text(

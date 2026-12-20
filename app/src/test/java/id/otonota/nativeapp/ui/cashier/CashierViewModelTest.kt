@@ -2,6 +2,7 @@ package id.otonota.nativeapp.ui.cashier
 
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.PrintFailureReason
 import id.otonota.nativeapp.domain.PrintResult
 import id.otonota.nativeapp.domain.Receipt
@@ -499,6 +500,57 @@ class CashierViewModelTest {
 
         viewModel.dismissCatalogEditor()
         assertEquals(null, viewModel.uiState.value.catalogEditor)
+    }
+
+    @Test
+    fun `payment step validates cash shortfall and prints transfer or qris with exact total`() = runTest {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.updateCustomerPhone("0812-3456-7890")
+        viewModel.preparePayment()
+        assertEquals("100000", viewModel.uiState.value.cashReceivedRaw)
+        assertEquals(45_000L, viewModel.uiState.value.cashChange)
+
+        viewModel.updateCashReceived("30000")
+        assertTrue(viewModel.uiState.value.hasCashShortfall)
+        viewModel.print(requireCashCover = true)
+        assertEquals(CashierEvent.Error(R.string.payment_cash_shortfall_error), viewModel.events.first())
+        assertTrue(receiptPrinter.printed.isEmpty())
+
+        shopProfileStore.current.value = ShopProfile(
+            shopName = "Pancalan Motor",
+            bankName = "BCA",
+            bankAccount = "1234567890",
+            bankHolder = "Pancalan Motor",
+        )
+        viewModel.selectPaymentMethod(PaymentMethod.TRANSFER)
+        viewModel.print(requireCashCover = true)
+
+        assertEquals(CashierEvent.Printed(55_000), viewModel.events.first())
+        val printed = receiptPrinter.printed.single()
+        assertEquals(PaymentMethod.TRANSFER, printed.paymentMethod)
+        assertEquals("BCA", printed.bankName)
+        assertEquals(55_000L, printed.paidAmount)
+        assertEquals("0812-3456-7890", printed.customerPhone)
+        assertEquals(printed, viewModel.uiState.value.lastPrintedReceipt)
+    }
+
+    @Test
+    fun `clearVehicle resets plate, bike, customer name, and phone without clearing cart`() {
+        val viewModel = viewModel()
+        viewModel.addItem(oil)
+        viewModel.updatePlateNumber("AB1234XY")
+        viewModel.updateBikeModel("Yamaha NMAX")
+        viewModel.updateCustomerName("Budi")
+        viewModel.updateCustomerPhone("081234567890")
+
+        viewModel.clearVehicle()
+
+        assertEquals("", viewModel.uiState.value.plateNumber)
+        assertEquals("", viewModel.uiState.value.bikeModel)
+        assertEquals("", viewModel.uiState.value.customerName)
+        assertEquals("", viewModel.uiState.value.customerPhone)
+        assertEquals(1, viewModel.uiState.value.lines.size)
     }
 
     private class FakeReceiptPrinter : ReceiptPrinter {

@@ -3,12 +3,18 @@ package id.otonota.nativeapp.ui.cashier
 import androidx.annotation.StringRes
 import id.otonota.nativeapp.domain.CartLine
 import id.otonota.nativeapp.domain.CatalogItem
+import id.otonota.nativeapp.domain.PaymentMethod
 import id.otonota.nativeapp.domain.PrinterStatus
 import id.otonota.nativeapp.domain.Receipt
 import id.otonota.nativeapp.domain.ReceiptItem
 import id.otonota.nativeapp.domain.ServiceCategory
 import id.otonota.nativeapp.store.DefaultCatalog
 import java.time.LocalDateTime
+
+enum class CashierCatalogTab {
+    PICKS,
+    ALL,
+}
 
 data class CatalogEditorState(
     val editingId: String? = null,
@@ -40,13 +46,21 @@ data class LinePriceEditorState(
 
 data class CashierUiState(
     val shopName: String = "",
+    val shopAddress: String = "",
+    val bankName: String = "",
+    val bankAccount: String = "",
+    val bankHolder: String = "",
     val catalog: List<CatalogItem> = emptyList(),
     val cashierPickIds: List<String> = emptyList(),
     val catalogSearchQuery: String = "",
+    val catalogTab: CashierCatalogTab = CashierCatalogTab.PICKS,
     val lines: List<CartLine> = emptyList(),
     val plateNumber: String = "",
     val bikeModel: String = "",
     val customerName: String = "",
+    val customerPhone: String = "",
+    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+    val cashReceivedRaw: String = "",
     val printerName: String? = null,
     val isPrinting: Boolean = false,
     val isManagingCatalog: Boolean = false,
@@ -54,25 +68,33 @@ data class CashierUiState(
     val linePriceEditor: LinePriceEditorState? = null,
     val pendingDeleteItem: CatalogItem? = null,
     val isDeletingCatalogItem: Boolean = false,
+    val lastPrintedReceipt: Receipt? = null,
 ) {
-    /**
-     * Derived, never stored: a printed status field could drift from the saved
-     * printer, and "connected" is not a claim this app can make (ADR-0001).
-     */
     val printerStatus: PrinterStatus
         get() = if (printerName == null) {
             PrinterStatus.NOT_SELECTED
         } else {
             PrinterStatus.SELECTED
         }
-    /** "Total Tagihan": the sum of every line on the receipt. */
+
     val total: Long get() = lines.sumOf { it.subtotal }
 
     val itemCount: Int get() = lines.sumOf { it.quantity }
 
     val isEmpty: Boolean get() = lines.isEmpty()
 
-    /** Ordered up to 6 pinned services shown as cards on the cashier screen. */
+    val hasVehicleInput: Boolean
+        get() = plateNumber.isNotBlank() || bikeModel.isNotBlank() || customerName.isNotBlank()
+
+    val cashReceived: Long
+        get() = if (cashReceivedRaw.isEmpty()) 0L else cashReceivedRaw.toLongOrNull() ?: Long.MAX_VALUE
+
+    val hasCashShortfall: Boolean
+        get() = paymentMethod == PaymentMethod.CASH && cashReceived < total
+
+    val cashChange: Long
+        get() = if (hasCashShortfall) 0L else cashReceived - total
+
     val cashierPicks: List<CatalogItem>
         get() {
             val byId = catalog.associateBy { it.id }
@@ -84,14 +106,12 @@ data class CashierUiState(
                 .toList()
         }
 
-    /** Selected lines whose services are not currently pinned in Pilihan Kasir. */
     val unpinnedSelectedLines: List<CartLine>
         get() {
             val pickIds = cashierPicks.mapTo(HashSet()) { it.id }
             return lines.filter { it.item.id !in pickIds }
         }
 
-    /** Catalog filtered by the optional search query on the Semua layanan screen. */
     val filteredCatalog: List<CatalogItem>
         get() {
             val query = catalogSearchQuery.trim()
@@ -99,7 +119,19 @@ data class CashierUiState(
             return catalog.filter { it.name.contains(query, ignoreCase = true) }
         }
 
-    /** Pinned items first in display order, followed by the remaining catalog. */
+    /** Catalog displayed inline on Cashier screen: search overrides tab selection. */
+    val visibleCashierCatalog: List<CatalogItem>
+        get() {
+            val query = catalogSearchQuery.trim()
+            if (query.isNotEmpty()) {
+                return catalog.filter { it.name.contains(query, ignoreCase = true) }
+            }
+            return when (catalogTab) {
+                CashierCatalogTab.PICKS -> cashierPicks + unpinnedSelectedLines.map { it.item }
+                CashierCatalogTab.ALL -> orderedCatalogForPicks
+            }
+        }
+
     val orderedCatalogForPicks: List<CatalogItem>
         get() {
             val picks = cashierPicks
@@ -114,21 +146,33 @@ data class CashierUiState(
 
     fun quantityOf(itemId: String): Int = lineOf(itemId)?.quantity ?: 0
 
-    /**
-     * The receipt as it stands right now. The on-screen carbon copy and the
-     * bytes sent to the printer both come from this one mapping, so the preview
-     * cannot disagree with the paper.
-     */
     fun draftReceipt(
         id: String = "",
         createdAt: LocalDateTime = LocalDateTime.now(),
-    ): Receipt = Receipt(
-        id = id,
-        createdAt = createdAt,
-        items = lines.map { ReceiptItem(it.item.name, it.unitPrice, it.quantity) },
-        totalAmount = total,
-        customerName = customerName.trim().ifEmpty { null },
-        plateNumber = plateNumber.trim().ifEmpty { null },
-        vehicleModel = bikeModel.trim().ifEmpty { null },
-    )
+    ): Receipt {
+        val paid = when {
+            paymentMethod == PaymentMethod.CASH && cashReceivedRaw.isNotEmpty() -> cashReceived
+            paymentMethod != PaymentMethod.CASH -> total
+            else -> null
+        }
+        val change = if (paymentMethod == PaymentMethod.CASH && paid != null) {
+            (paid - total).coerceAtLeast(0L)
+        } else {
+            null
+        }
+        return Receipt(
+            id = id,
+            createdAt = createdAt,
+            items = lines.map { ReceiptItem(it.item.name, it.unitPrice, it.quantity) },
+            totalAmount = total,
+            customerName = customerName.trim().ifEmpty { null },
+            plateNumber = plateNumber.trim().ifEmpty { null },
+            vehicleModel = bikeModel.trim().ifEmpty { null },
+            customerPhone = customerPhone.trim().ifEmpty { null },
+            paymentMethod = paymentMethod,
+            bankName = if (paymentMethod == PaymentMethod.TRANSFER) bankName.trim().ifEmpty { null } else null,
+            paidAmount = paid,
+            changeAmount = change,
+        )
+    }
 }

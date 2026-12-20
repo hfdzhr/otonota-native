@@ -8,15 +8,16 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -24,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -47,13 +48,16 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
+import id.otonota.nativeapp.domain.DisplayScale
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.permission.BluetoothPermissionPolicy
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
@@ -66,16 +70,16 @@ import id.otonota.nativeapp.ui.components.OtoIcon
 import id.otonota.nativeapp.ui.components.OtoTextButton
 import id.otonota.nativeapp.ui.components.OtoTextField
 import id.otonota.nativeapp.ui.components.SecondaryTopBar
-import id.otonota.nativeapp.ui.components.SectionLabel
-import id.otonota.nativeapp.ui.components.StateStamp
+import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.BrandDeep
-import id.otonota.nativeapp.ui.theme.BrandWash
 import id.otonota.nativeapp.ui.theme.Ground
+import id.otonota.nativeapp.ui.theme.Hairline
 import id.otonota.nativeapp.ui.theme.Ink
 import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.Support
 import id.otonota.nativeapp.ui.theme.otoShadow
 import kotlinx.coroutines.launch
 
@@ -114,7 +118,6 @@ fun PrinterSettingsRoute(
         viewModel.onPermissionStatusChanged(permissionState.status)
     }
 
-    // ADR-0002: ask once when the cashier opens printer settings if not granted yet.
     LaunchedEffect(Unit) {
         if (permissionState.status == BluetoothPermissionStatus.DENIED && !hasRequestedPermission) {
             hasRequestedPermission = true
@@ -142,7 +145,13 @@ fun PrinterSettingsRoute(
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onShopNameChange = viewModel::updateShopName,
+        onShopAddressChange = viewModel::updateShopAddress,
         onSaveShopName = viewModel::saveShopName,
+        onBankNameChange = viewModel::updateBankName,
+        onBankAccountChange = viewModel::updateBankAccount,
+        onBankHolderChange = viewModel::updateBankHolder,
+        onSaveBankInfo = viewModel::saveBankInfo,
+        onSelectDisplayScale = viewModel::setDisplayScale,
         onSelectPrinter = viewModel::selectPrinter,
         onRefresh = {
             when {
@@ -172,7 +181,13 @@ fun PrinterSettingsScreen(
     permanentlyDenied: Boolean,
     onBack: () -> Unit,
     onShopNameChange: (String) -> Unit,
+    onShopAddressChange: (String) -> Unit = {},
     onSaveShopName: () -> Unit,
+    onBankNameChange: (String) -> Unit = {},
+    onBankAccountChange: (String) -> Unit = {},
+    onBankHolderChange: (String) -> Unit = {},
+    onSaveBankInfo: () -> Unit = {},
+    onSelectDisplayScale: (DisplayScale) -> Unit = {},
     onSelectPrinter: (SavedPrinter) -> Unit,
     onRefresh: () -> Unit,
     onRequestPermission: () -> Unit,
@@ -194,81 +209,109 @@ fun PrinterSettingsScreen(
                 .padding(innerPadding)
                 .navigationBarsPadding()
                 .imePadding(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                SectionLabel(text = stringResource(R.string.shop_profile_section))
+                DisplayScaleSettingsCard(
+                    selectedScale = state.displayScale,
+                    onSelect = onSelectDisplayScale,
+                )
             }
             item {
                 ShopProfileCard(
                     shopName = state.shopNameInput,
+                    shopAddress = state.shopAddressInput,
                     canSave = state.canSaveShopName,
                     onShopNameChange = onShopNameChange,
+                    onShopAddressChange = onShopAddressChange,
                     onSave = onSaveShopName,
                 )
             }
             item {
-                Spacer(Modifier.height(4.dp))
-                SectionLabel(text = stringResource(R.string.printer_saved_section))
-            }
-            item {
-                SavedPrinterCard(savedPrinter = state.savedPrinter)
-            }
-            item {
-                Spacer(Modifier.height(4.dp))
-                SectionLabel(
-                    text = stringResource(R.string.printer_paired_section),
-                    trailing = {
-                        OtoTextButton(
-                            label = stringResource(R.string.printer_refresh),
-                            onClick = onRefresh,
-                        )
-                    },
+                BankTransferSettingsCard(
+                    bankName = state.bankNameInput,
+                    bankAccount = state.bankAccountInput,
+                    bankHolder = state.bankHolderInput,
+                    canSave = state.canSaveBankInfo,
+                    onBankNameChange = onBankNameChange,
+                    onBankAccountChange = onBankAccountChange,
+                    onBankHolderChange = onBankHolderChange,
+                    onSave = onSaveBankInfo,
                 )
             }
-            when (state.devicesStatus) {
-                PairedDevicesStatus.LOADING -> Unit
-
-                PairedDevicesStatus.PERMISSION_REQUIRED -> item {
-                    PermissionRequiredCard(
-                        permanentlyDenied = permanentlyDenied,
-                        onRequestPermission = onRequestPermission,
-                    )
-                }
-
-                PairedDevicesStatus.BLUETOOTH_UNAVAILABLE -> item {
-                    InfoCard(
-                        title = stringResource(R.string.printer_bluetooth_unavailable),
-                        body = null,
-                    )
-                }
-
-                PairedDevicesStatus.BLUETOOTH_DISABLED -> item {
-                    InfoCard(
-                        title = stringResource(R.string.printer_bluetooth_disabled_title),
-                        body = stringResource(R.string.printer_bluetooth_disabled_body),
-                    )
-                }
-
-                PairedDevicesStatus.READY -> {
-                    if (state.pairedDevices.isEmpty()) {
-                        item {
-                            InfoCard(
-                                title = stringResource(R.string.printer_paired_empty_title),
-                                body = stringResource(R.string.printer_paired_empty_body),
+            item {
+                CouponCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.printer_paired_section),
+                                    style = OtoType.SectionTitle,
+                                    color = Ink,
+                                )
+                                Text(
+                                    text = if (state.savedPrinter != null) {
+                                        stringResource(R.string.printer_status_selected, state.savedPrinter.name)
+                                    } else {
+                                        stringResource(R.string.printer_saved_none)
+                                    },
+                                    style = OtoType.Meta,
+                                    color = InkMuted,
+                                )
+                            }
+                            OtoTextButton(
+                                label = stringResource(R.string.printer_refresh),
+                                onClick = onRefresh,
+                                color = BrandDeep,
                             )
                         }
-                    } else {
-                        items(state.pairedDevices, key = { it.address }) { device ->
-                            PairedDeviceRow(
-                                device = device,
-                                selected = state.savedPrinter?.address == device.address,
-                                onClick = { onSelectPrinter(device) },
+
+                        when (state.devicesStatus) {
+                            PairedDevicesStatus.LOADING -> Unit
+                            PairedDevicesStatus.PERMISSION_REQUIRED -> PermissionRequiredContent(
+                                permanentlyDenied = permanentlyDenied,
+                                onRequestPermission = onRequestPermission,
                             )
+                            PairedDevicesStatus.BLUETOOTH_UNAVAILABLE -> InfoBox(
+                                title = stringResource(R.string.printer_bluetooth_unavailable),
+                                body = null,
+                            )
+                            PairedDevicesStatus.BLUETOOTH_DISABLED -> InfoBox(
+                                title = stringResource(R.string.printer_bluetooth_disabled_title),
+                                body = stringResource(R.string.printer_bluetooth_disabled_body),
+                            )
+                            PairedDevicesStatus.READY -> {
+                                if (state.pairedDevices.isEmpty()) {
+                                    InfoBox(
+                                        title = stringResource(R.string.printer_paired_empty_title),
+                                        body = stringResource(R.string.printer_paired_empty_body),
+                                    )
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        state.pairedDevices.forEach { device ->
+                                            PairedDeviceRadioPill(
+                                                device = device,
+                                                selected = state.savedPrinter?.address == device.address,
+                                                onClick = { onSelectPrinter(device) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
+            }
+            item {
+                // Keep bottom breathing room under the last card
+                Spacer(Modifier.size(4.dp))
             }
         }
     }
@@ -277,20 +320,42 @@ fun PrinterSettingsScreen(
 @Composable
 private fun ShopProfileCard(
     shopName: String,
+    shopAddress: String,
     canSave: Boolean,
     onShopNameChange: (String) -> Unit,
+    onShopAddressChange: (String) -> Unit,
     onSave: () -> Unit,
 ) {
     CouponCard {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.shop_profile_section),
+                    style = OtoType.SectionTitle,
+                    color = Ink,
+                )
+                Text(
+                    text = stringResource(R.string.shop_profile_subtitle),
+                    style = OtoType.Meta,
+                    color = InkMuted,
+                )
+            }
             OtoTextField(
                 value = shopName,
                 onValueChange = onShopNameChange,
                 label = stringResource(R.string.shop_name_label),
                 placeholder = stringResource(R.string.shop_name_hint),
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next,
+            )
+            OtoTextField(
+                value = shopAddress,
+                onValueChange = onShopAddressChange,
+                label = stringResource(R.string.shop_address_label),
+                placeholder = stringResource(R.string.shop_address_hint),
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Done,
             )
@@ -306,103 +371,63 @@ private fun ShopProfileCard(
 }
 
 @Composable
-private fun SavedPrinterCard(savedPrinter: SavedPrinter?) {
-    CouponCard {
-        if (savedPrinter == null) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OtoIcon(
-                    glyph = OtoGlyph.Print,
-                    modifier = Modifier.size(19.dp),
-                    tint = InkMuted,
-                    strokeWidth = 1.8.dp,
-                )
-                Spacer(Modifier.width(11.dp))
-                Text(
-                    text = stringResource(R.string.printer_saved_none),
-                    style = OtoType.Body,
-                    color = InkMuted,
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OtoIcon(
-                    glyph = OtoGlyph.Print,
-                    modifier = Modifier.size(20.dp),
-                    tint = BrandDeep,
-                    strokeWidth = 1.9.dp,
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = savedPrinter.name,
-                        style = OtoType.BodyStrong,
-                        color = Ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = savedPrinter.address,
-                        style = OtoType.MetaMono,
-                        color = InkMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(R.string.printer_saved_status_note),
-                        style = OtoType.Meta,
-                        color = InkMuted,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PermissionRequiredCard(
-    permanentlyDenied: Boolean,
-    onRequestPermission: () -> Unit,
+private fun BankTransferSettingsCard(
+    bankName: String,
+    bankAccount: String,
+    bankHolder: String,
+    canSave: Boolean,
+    onBankNameChange: (String) -> Unit,
+    onBankAccountChange: (String) -> Unit,
+    onBankHolderChange: (String) -> Unit,
+    onSave: () -> Unit,
 ) {
     CouponCard {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.printer_permission_title),
-                style = OtoType.ScreenTitle,
-                color = Ink,
+            Column {
+                Text(
+                    text = stringResource(R.string.bank_section_title),
+                    style = OtoType.SectionTitle,
+                    color = Ink,
+                )
+                Text(
+                    text = stringResource(R.string.bank_section_subtitle),
+                    style = OtoType.Meta,
+                    color = InkMuted,
+                )
+            }
+            OtoTextField(
+                value = bankName,
+                onValueChange = onBankNameChange,
+                label = stringResource(R.string.bank_name_label),
+                placeholder = stringResource(R.string.bank_name_hint),
+                capitalization = KeyboardCapitalization.Characters,
+                imeAction = ImeAction.Next,
             )
-            Text(
-                text = stringResource(
-                    if (permanentlyDenied) {
-                        R.string.bluetooth_permission_denied
-                    } else {
-                        R.string.printer_permission_body
-                    },
-                ),
-                style = OtoType.Body,
-                color = InkMuted,
+            OtoTextField(
+                value = bankAccount,
+                onValueChange = onBankAccountChange,
+                label = stringResource(R.string.bank_account_label),
+                placeholder = stringResource(R.string.bank_account_hint),
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next,
+                mono = true,
+            )
+            OtoTextField(
+                value = bankHolder,
+                onValueChange = onBankHolderChange,
+                label = stringResource(R.string.bank_holder_label),
+                placeholder = stringResource(R.string.bank_holder_hint),
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done,
             )
             OtoButton(
-                label = stringResource(
-                    if (permanentlyDenied) {
-                        R.string.printer_open_app_settings
-                    } else {
-                        R.string.printer_grant_permission
-                    },
-                ),
-                onClick = onRequestPermission,
+                label = stringResource(R.string.bank_save),
+                onClick = onSave,
                 style = OtoButtonStyle.Primary,
+                enabled = canSave,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -410,72 +435,243 @@ private fun PermissionRequiredCard(
 }
 
 @Composable
-private fun InfoCard(
-    title: String,
-    body: String?,
+private fun DisplayScaleSettingsCard(
+    selectedScale: DisplayScale,
+    onSelect: (DisplayScale) -> Unit,
 ) {
     CouponCard {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = title,
-                style = OtoType.BodyStrong,
-                color = Ink,
-            )
-            if (body != null) {
+            Column {
                 Text(
-                    text = body,
-                    style = OtoType.Body,
+                    text = stringResource(R.string.text_size_section_title),
+                    style = OtoType.SectionTitle,
+                    color = Ink,
+                )
+                Text(
+                    text = stringResource(R.string.text_size_section_subtitle),
+                    style = OtoType.Meta,
                     color = InkMuted,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DisplayScalePill(
+                        title = stringResource(R.string.display_scale_compact_title),
+                        subtitle = stringResource(R.string.display_scale_compact_desc),
+                        selected = selectedScale == DisplayScale.COMPACT,
+                        onClick = { onSelect(DisplayScale.COMPACT) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    DisplayScalePill(
+                        title = stringResource(R.string.display_scale_standard_title),
+                        subtitle = stringResource(R.string.display_scale_standard_desc),
+                        selected = selectedScale == DisplayScale.STANDARD,
+                        onClick = { onSelect(DisplayScale.STANDARD) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DisplayScalePill(
+                        title = stringResource(R.string.display_scale_large_title),
+                        subtitle = stringResource(R.string.display_scale_large_desc),
+                        selected = selectedScale == DisplayScale.LARGE,
+                        onClick = { onSelect(DisplayScale.LARGE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    DisplayScalePill(
+                        title = stringResource(R.string.display_scale_xlarge_title),
+                        subtitle = stringResource(R.string.display_scale_xlarge_desc),
+                        selected = selectedScale == DisplayScale.EXTRA_LARGE,
+                        onClick = { onSelect(DisplayScale.EXTRA_LARGE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            val previewShape = RoundedCornerShape(18.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(previewShape)
+                    .background(Ground, previewShape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.display_scale_preview_label),
+                    style = OtoType.BodyStrong.copy(fontSize = 15.sp),
+                    color = Ink,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.display_scale_preview_price),
+                    style = OtoType.Figure,
+                    color = BrandDeep,
                 )
             }
         }
     }
 }
 
-/**
- * One paired device. Selection is shown with the brand wash and stamp badge
- * rather than a bright fill, so a chosen printer reads as "this line is
- * marked" — the same idea as a ticked line on a paper list.
- */
 @Composable
-private fun PairedDeviceRow(
+private fun DisplayScalePill(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = modifier
+            .heightIn(min = 66.dp)
+            .otoShadow(shape = shape, elevation = if (selected) 5.dp else 0.dp)
+            .clip(shape)
+            .background(if (selected) Paper else Ground, shape)
+            .border(1.5.dp, if (selected) Brand else Hairline, shape)
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (selected) Brand else Paper, CircleShape)
+                .border(2.dp, if (selected) Brand else Support, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                OtoIcon(
+                    glyph = OtoGlyph.Check,
+                    modifier = Modifier.size(13.dp),
+                    tint = Ink,
+                    strokeWidth = 2.5.dp,
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = OtoType.BodyStrong.copy(fontSize = 15.sp),
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = OtoType.Meta.copy(fontSize = 12.sp),
+                color = InkMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionRequiredContent(
+    permanentlyDenied: Boolean,
+    onRequestPermission: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        InfoBox(
+            title = stringResource(R.string.printer_permission_title),
+            body = stringResource(
+                if (permanentlyDenied) R.string.bluetooth_permission_denied else R.string.printer_permission_body,
+            ),
+        )
+        OtoButton(
+            label = stringResource(
+                if (permanentlyDenied) R.string.printer_open_app_settings else R.string.printer_grant_permission,
+            ),
+            onClick = onRequestPermission,
+            style = OtoButtonStyle.Stamp,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun InfoBox(title: String, body: String?) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Ground, shape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(text = title, style = OtoType.BodyStrong, color = Ink)
+        if (body != null) {
+            Text(text = body, style = OtoType.Meta, color = InkMuted)
+        }
+    }
+}
+
+@Composable
+private fun PairedDeviceRadioPill(
     device: SavedPrinter,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(50)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .otoShadow(shape = shape, elevation = if (selected) 3.dp else 2.dp)
+            .heightIn(min = 60.dp)
+            .otoShadow(shape = shape, elevation = if (selected) 5.dp else 0.dp)
             .clip(shape)
-            .background(if (selected) BrandWash else Paper, shape)
+            .background(if (selected) Paper else Ground, shape)
+            .border(1.5.dp, if (selected) Brand else Hairline, shape)
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OtoIcon(
-            glyph = if (selected) OtoGlyph.Check else OtoGlyph.Print,
-            modifier = Modifier.size(20.dp),
-            tint = if (selected) BrandDeep else InkMuted,
-            strokeWidth = 2.dp,
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(if (selected) Brand else Paper, CircleShape)
+                .border(2.dp, if (selected) Brand else Support, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
+            if (selected) {
+                OtoIcon(
+                    glyph = OtoGlyph.Check,
+                    modifier = Modifier.size(15.dp),
+                    tint = Ink,
+                    strokeWidth = 2.5.dp,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = device.name,
-                style = if (selected) OtoType.BodyStrong else OtoType.Body,
+                style = OtoType.BodyStrong.copy(fontSize = androidx.compose.ui.unit.TextUnit.Unspecified),
                 color = Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -488,14 +684,6 @@ private fun PairedDeviceRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (selected) {
-            Spacer(Modifier.width(8.dp))
-            StateStamp(
-                text = stringResource(R.string.printer_selected_badge),
-                color = Paper,
-                background = BrandDeep,
-            )
-        }
     }
 }
 
@@ -505,19 +693,22 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-@Preview(name = "Pengaturan printer", showBackground = true, widthDp = 392, heightDp = 860)
+@Preview(name = "Pengaturan", showBackground = true, widthDp = 392, heightDp = 860)
 @Composable
 private fun PrinterSettingsPreview() {
     OtoNotaTheme {
         PrinterSettingsScreen(
             state = PrinterSettingsUiState(
-                shopNameInput = "Bengkel Maju Jaya",
-                savedShopName = "Bengkel Maju Jaya",
+                shopNameInput = "Pancalan Motor",
+                savedShopName = "Pancalan Motor",
+                bankNameInput = "BCA",
+                bankAccountInput = "1234567890",
+                bankHolderInput = "Pancalan Motor",
                 savedPrinter = SavedPrinter("Xantri BT-58D", "00:11:22:33:44:55"),
                 devicesStatus = PairedDevicesStatus.READY,
                 pairedDevices = listOf(
                     SavedPrinter("Xantri BT-58D", "00:11:22:33:44:55"),
-                    SavedPrinter("RPP02N", "66:77:88:99:AA:BB"),
+                    SavedPrinter("EPPOS EP58D", "66:77:88:99:AA:BB"),
                 ),
             ),
             permanentlyDenied = false,
