@@ -18,3 +18,8 @@ app/google-services.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Local agent & tooling artifacts
+.gemini/
+.impeccable/
+.playwright-mcp/
