@@ -49,12 +49,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.otonota.nativeapp.BuildConfig
 import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.DisplayScale
@@ -142,6 +144,11 @@ fun PrinterSettingsRoute(
     PrinterSettingsScreen(
         state = state,
         permanentlyDenied = permanentlyDenied,
+        appVersionLabel = stringResource(
+            R.string.settings_app_version,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.VERSION_CODE,
+        ),
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onShopNameChange = viewModel::updateShopName,
@@ -179,6 +186,7 @@ fun PrinterSettingsRoute(
 fun PrinterSettingsScreen(
     state: PrinterSettingsUiState,
     permanentlyDenied: Boolean,
+    appVersionLabel: String = "",
     onBack: () -> Unit,
     onShopNameChange: (String) -> Unit,
     onShopAddressChange: (String) -> Unit = {},
@@ -310,8 +318,19 @@ fun PrinterSettingsScreen(
                 }
             }
             item {
-                // Keep bottom breathing room under the last card
-                Spacer(Modifier.size(4.dp))
+                if (appVersionLabel.isNotBlank()) {
+                    Text(
+                        text = appVersionLabel,
+                        style = OtoType.MetaMono,
+                        color = InkMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                    )
+                } else {
+                    Spacer(Modifier.size(4.dp))
+                }
             }
         }
     }
