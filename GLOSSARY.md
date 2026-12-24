@@ -75,3 +75,10 @@ _Hindari_: favorit otomatis
 **Printer Tersimpan**:
 Printer Bluetooth yang sudah dipilih kasir. Statusnya hanya berarti "sudah
 dipilih", bukan "sedang tersambung".
+
+## Pembayaran
+
+**Notifikasi Suara QRIS**:
+Suara lisan dari perangkat kasir yang membacakan nominal pembayaran QRIS yang
+baru masuk ke aplikasi merchant di perangkat yang sama.
+_Hindari_: notifikasi voice, voice over, suara bawaan (untuk bunyi sistem biasa)

@@ -36,8 +36,9 @@ The only flow the user needs: tap an item → enter plate number → print. No m
 - **Bluetooth:** The printer is not scanned for or connected ahead of time; each print opens a fresh RFCOMM socket, writes, and closes it in `finally` (ADR-0001). Every attempt is bounded by a 10 s timeout and retried at most 3×, 700 ms apart. Permissions are requested when needed, on two paths for Android 11 vs 12+ (ADR-0002). The app does not scan for Bluetooth devices — the printer must already be paired in Android system settings.
 - **Persistence:** Local via DataStore Preferences (catalog, shop profile, printer settings); cloud via Firestore (receipt history, shop profile sync).
 - **Offline-first:** History is accessible without internet; sync happens when connectivity is restored.
-- **Out of scope:** User login/authentication, multi-shop support, tax reports, payment gateway integration, iOS version.
-- **Canonical terminology:** Receipt, CartLine, Reprint, Monthly Summary, Shop Profile.
+- **Local QRIS voice announcement (Notifikasi Suara QRIS):** Reads incoming Android notifications from `balé merchant` (`com.btnto.merchant`) on the same device via `NotificationListenerService` and speaks the Indonesian nominal aloud via local `TextToSpeech` (strictly filtered to avoid promos, queued sequentially, decoupled from **Struk** creation; ADR-0007).
+- **Out of scope:** User login/authentication, multi-shop support, tax reports, online payment gateway/bank API integration, iOS version.
+- **Canonical terminology:** Struk, Rincian Layanan, Cetak Ulang, Ringkasan Bulanan, Profil Bengkel, Notifikasi Suara QRIS (see `GLOSSARY.md`).
 
 ## Brand Commitments
 
