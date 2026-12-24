@@ -210,6 +210,7 @@ fun PrinterSettingsRoute(
         onSaveBankInfo = viewModel::saveBankInfo,
         onSelectDisplayScale = viewModel::setDisplayScale,
         onQrisVoiceToggle = viewModel::setQrisVoiceEnabled,
+        onQrisVoiceAutoBoostToggle = viewModel::setQrisVoiceAutoBoost,
         onTestQrisVoice = viewModel::testQrisVoice,
         onOpenNotificationAccessSettings = openNotificationAccessSettings,
         onOpenTtsSettings = openTtsSettings,
@@ -251,6 +252,7 @@ fun PrinterSettingsScreen(
     onSaveBankInfo: () -> Unit = {},
     onSelectDisplayScale: (DisplayScale) -> Unit = {},
     onQrisVoiceToggle: (Boolean) -> Unit = {},
+    onQrisVoiceAutoBoostToggle: (Boolean) -> Unit = {},
     onTestQrisVoice: () -> Unit = {},
     onOpenNotificationAccessSettings: () -> Unit = {},
     onOpenTtsSettings: () -> Unit = {},
@@ -309,10 +311,12 @@ fun PrinterSettingsScreen(
             item {
                 QrisVoiceSettingsCard(
                     enabled = state.qrisVoiceEnabled,
+                    autoBoostVolume = state.qrisVoiceAutoBoost,
                     hasNotificationAccess = state.hasNotificationAccess,
                     voiceStatus = state.qrisVoiceStatus,
                     isMediaVolumeZero = state.isMediaVolumeZero,
                     onToggle = onQrisVoiceToggle,
+                    onAutoBoostToggle = onQrisVoiceAutoBoostToggle,
                     onTestVoice = onTestQrisVoice,
                     onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
                     onOpenTtsSettings = onOpenTtsSettings,
@@ -409,15 +413,16 @@ fun PrinterSettingsScreen(
 @Composable
 private fun QrisVoiceSettingsCard(
     enabled: Boolean,
+    autoBoostVolume: Boolean,
     hasNotificationAccess: Boolean,
     voiceStatus: IndonesianVoiceStatus,
     isMediaVolumeZero: Boolean,
     onToggle: (Boolean) -> Unit,
+    onAutoBoostToggle: (Boolean) -> Unit,
     onTestVoice: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
     onOpenTtsSettings: () -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
     CouponCard {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -436,45 +441,19 @@ private fun QrisVoiceSettingsCard(
                 )
             }
 
-            val toggleShape = RoundedCornerShape(20.dp)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(toggleShape)
-                    .background(Ground, toggleShape)
-                    .clickable(role = Role.Switch) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onToggle(!enabled)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.qris_voice_toggle_label),
-                        style = OtoType.BodyStrong,
-                        color = Ink,
-                    )
-                    Text(
-                        text = stringResource(R.string.qris_voice_toggle_desc),
-                        style = OtoType.Meta,
-                        color = InkMuted,
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = null,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Paper,
-                        checkedTrackColor = Brand,
-                        uncheckedThumbColor = Paper,
-                        uncheckedTrackColor = Support,
-                        uncheckedBorderColor = Support,
-                    ),
-                )
-            }
+            QrisVoiceSwitchRow(
+                label = stringResource(R.string.qris_voice_toggle_label),
+                description = stringResource(R.string.qris_voice_toggle_desc),
+                checked = enabled,
+                onToggle = onToggle,
+            )
+
+            QrisVoiceSwitchRow(
+                label = stringResource(R.string.qris_voice_auto_boost_label),
+                description = stringResource(R.string.qris_voice_auto_boost_desc),
+                checked = autoBoostVolume,
+                onToggle = onAutoBoostToggle,
+            )
 
             NotificationAccessStatusSection(
                 hasNotificationAccess = hasNotificationAccess,
@@ -548,6 +527,55 @@ private fun QrisVoiceSettingsCard(
                 color = InkMuted,
             )
         }
+    }
+}
+
+@Composable
+private fun QrisVoiceSwitchRow(
+    label: String,
+    description: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val toggleShape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(toggleShape)
+            .background(Ground, toggleShape)
+            .clickable(role = Role.Switch) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onToggle(!checked)
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = OtoType.BodyStrong,
+                color = Ink,
+            )
+            Text(
+                text = description,
+                style = OtoType.Meta,
+                color = InkMuted,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Paper,
+                checkedTrackColor = Brand,
+                uncheckedThumbColor = Paper,
+                uncheckedTrackColor = Support,
+                uncheckedBorderColor = Support,
+            ),
+        )
     }
 }
 

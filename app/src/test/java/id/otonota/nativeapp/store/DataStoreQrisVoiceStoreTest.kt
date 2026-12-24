@@ -23,8 +23,30 @@ class DataStoreQrisVoiceStoreTest {
     fun `missing preference defaults to disabled`() = runTest {
         val store = DataStoreQrisVoiceStore(newDataStore())
 
-        assertEquals(QrisVoiceSettings(enabled = false), store.settings.first())
+        assertEquals(QrisVoiceSettings(enabled = false, autoBoostVolume = false), store.settings.first())
         assertFalse(store.settings.first().enabled)
+        assertFalse(store.settings.first().autoBoostVolume)
+    }
+
+    @Test
+    fun `setAutoBoostVolume persists across new store instances`() = runTest {
+        val file = temporaryFolder.root.resolve("otonota_qris_voice_boost_persist.preferences_pb")
+        val firstJob = Job()
+        val firstScope = CoroutineScope(Dispatchers.IO + firstJob)
+        val firstStore = DataStoreQrisVoiceStore(
+            PreferenceDataStoreFactory.create(scope = firstScope, produceFile = { file }),
+        )
+
+        firstStore.setAutoBoostVolume(true)
+        assertTrue(firstStore.settings.first().autoBoostVolume)
+        assertFalse(firstStore.settings.first().enabled)
+        firstJob.cancelAndJoin()
+
+        val reopenedStore = DataStoreQrisVoiceStore(
+            PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file }),
+        )
+        assertTrue(reopenedStore.settings.first().autoBoostVolume)
+        assertFalse(reopenedStore.settings.first().enabled)
     }
 
     @Test

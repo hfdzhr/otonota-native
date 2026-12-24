@@ -70,10 +70,94 @@ class QueuedQrisVoiceAnnouncerTest {
         assertEquals(2, engine.focusAbandons)
     }
 
+    @Test
+    fun `when auto boost is enabled raises volume before speaking and restores once queue finishes`() = runTest(UnconfinedTestDispatcher()) {
+        val engine = FakeVoiceSpeechEngine()
+        val announcer = QueuedQrisVoiceAnnouncer(
+            speechEngine = engine,
+            shouldBoostVolume = { true },
+            scope = backgroundScope,
+        )
+
+        announcer.enqueueAmount(55_000L)
+        announcer.enqueueAmount(120_000L)
+
+        assertEquals(
+            listOf(
+                "boost",
+                "speak:Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+            ),
+            engine.events,
+        )
+
+        engine.completeNext()
+
+        assertEquals(
+            listOf(
+                "boost",
+                "speak:Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                "speak:Pembayaran QRIS masuk, seratus dua puluh ribu rupiah",
+            ),
+            engine.events,
+        )
+
+        engine.completeNext()
+
+        assertEquals(
+            listOf(
+                "boost",
+                "speak:Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                "speak:Pembayaran QRIS masuk, seratus dua puluh ribu rupiah",
+                "restore",
+            ),
+            engine.events,
+        )
+    }
+
+    @Test
+    fun `when auto boost is disabled leaves system volume untouched`() = runTest(UnconfinedTestDispatcher()) {
+        val engine = FakeVoiceSpeechEngine()
+        val announcer = QueuedQrisVoiceAnnouncer(
+            speechEngine = engine,
+            shouldBoostVolume = { false },
+            scope = backgroundScope,
+        )
+
+        announcer.enqueueAmount(25_000L)
+        engine.completeNext()
+
+        assertEquals(
+            listOf("speak:Pembayaran QRIS masuk, dua puluh lima ribu rupiah"),
+            engine.events,
+        )
+    }
+
+    @Test
+    fun `when utterance fails with auto boost enabled volume is still restored`() = runTest(UnconfinedTestDispatcher()) {
+        val engine = FakeVoiceSpeechEngine(failFirst = true)
+        val announcer = QueuedQrisVoiceAnnouncer(
+            speechEngine = engine,
+            shouldBoostVolume = { true },
+            scope = backgroundScope,
+        )
+
+        announcer.enqueueAmount(10_000L)
+
+        assertEquals(
+            listOf(
+                "boost",
+                "speak:Pembayaran QRIS masuk, sepuluh ribu rupiah",
+                "restore",
+            ),
+            engine.events,
+        )
+    }
+
     private class FakeVoiceSpeechEngine(
         private var failFirst: Boolean = false,
     ) : VoiceSpeechEngine {
         val spokenTexts = mutableListOf<String>()
+        val events = mutableListOf<String>()
         var focusRequests = 0
         var focusAbandons = 0
         var overlapped = false
@@ -89,10 +173,19 @@ class QueuedQrisVoiceAnnouncerTest {
             focusAbandons += 1
         }
 
+        override fun boostMediaVolume() {
+            events += "boost"
+        }
+
+        override fun restoreMediaVolume() {
+            events += "restore"
+        }
+
         override suspend fun speak(text: String) {
             if (speaking) overlapped = true
             speaking = true
             spokenTexts += text
+            events += "speak:$text"
             if (failFirst) {
                 failFirst = false
                 speaking = false

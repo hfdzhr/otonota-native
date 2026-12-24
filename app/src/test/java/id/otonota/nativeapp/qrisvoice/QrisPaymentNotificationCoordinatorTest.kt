@@ -5,6 +5,7 @@ import id.otonota.nativeapp.store.QrisVoiceStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -301,17 +302,57 @@ class QrisPaymentNotificationCoordinatorTest {
             assertEquals(false, speechEngine.wakeLockHeld)
         }
 
-    private class FakeQrisVoiceStore(enabled: Boolean) : QrisVoiceStore {
-        val current = MutableStateFlow(QrisVoiceSettings(enabled = enabled))
+    @Test
+    fun `incoming payment boosts and restores volume when auto boost is enabled`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = true, autoBoostVolume = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(
+                    speechEngine = speechEngine,
+                    shouldBoostVolume = { store.settings.first().autoBoostVolume },
+                    scope = backgroundScope,
+                ),
+            )
+
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Pembayaran diterima Rp 55.000",
+                ),
+            )
+
+            assertEquals(listOf("boost", "speak:Pembayaran QRIS masuk, lima puluh lima ribu rupiah"), speechEngine.events)
+
+            speechEngine.completeNext()
+
+            assertEquals(
+                listOf("boost", "speak:Pembayaran QRIS masuk, lima puluh lima ribu rupiah", "restore"),
+                speechEngine.events,
+            )
+        }
+
+    private class FakeQrisVoiceStore(
+        enabled: Boolean,
+        autoBoostVolume: Boolean = false,
+    ) : QrisVoiceStore {
+        val current = MutableStateFlow(QrisVoiceSettings(enabled = enabled, autoBoostVolume = autoBoostVolume))
         override val settings = current
 
         override suspend fun setEnabled(enabled: Boolean) {
-            current.value = QrisVoiceSettings(enabled = enabled)
+            current.value = current.value.copy(enabled = enabled)
+        }
+
+        override suspend fun setAutoBoostVolume(enabled: Boolean) {
+            current.value = current.value.copy(autoBoostVolume = enabled)
         }
     }
 
     private class FakeVoiceSpeechEngine : VoiceSpeechEngine {
         val spokenTexts = mutableListOf<String>()
+        val events = mutableListOf<String>()
         var overlapped = false
         var wakeLockHeld = false
         private var speaking = false
@@ -329,10 +370,19 @@ class QrisPaymentNotificationCoordinatorTest {
             wakeLockHeld = false
         }
 
+        override fun boostMediaVolume() {
+            events += "boost"
+        }
+
+        override fun restoreMediaVolume() {
+            events += "restore"
+        }
+
         override suspend fun speak(text: String) {
             if (speaking) overlapped = true
             speaking = true
             spokenTexts += text
+            events += "speak:$text"
             val gate = CompletableDeferred<Unit>()
             pending += gate
             try {

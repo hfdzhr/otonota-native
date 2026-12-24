@@ -30,6 +30,7 @@ data class PrinterSettingsUiState(
     val devicesStatus: PairedDevicesStatus = PairedDevicesStatus.LOADING,
     val pairedDevices: List<SavedPrinter> = emptyList(),
     val qrisVoiceEnabled: Boolean = false,
+    val qrisVoiceAutoBoost: Boolean = false,
     val qrisVoiceStatus: IndonesianVoiceStatus = IndonesianVoiceStatus.CHECKING,
     val isMediaVolumeZero: Boolean = false,
     val hasNotificationAccess: Boolean = false,

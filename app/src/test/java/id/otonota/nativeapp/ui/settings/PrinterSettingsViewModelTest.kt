@@ -226,6 +226,19 @@ class PrinterSettingsViewModelTest {
     }
 
     @Test
+    fun `qris voice auto boost reflects store and persists updates`() {
+        qrisVoiceStore.current.value = QrisVoiceSettings(autoBoostVolume = true)
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.uiState.value.qrisVoiceAutoBoost)
+
+        viewModel.setQrisVoiceAutoBoost(false)
+
+        assertFalse(qrisVoiceStore.current.value.autoBoostVolume)
+        assertFalse(viewModel.uiState.value.qrisVoiceAutoBoost)
+    }
+
+    @Test
     fun `qris voice readiness and zero media volume warning reflect status source`() {
         qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
             voiceStatus = IndonesianVoiceStatus.MISSING_DATA,
@@ -328,6 +341,21 @@ class PrinterSettingsViewModelTest {
     }
 
     @Test
+    fun `failed qris voice auto boost toggle reverts state and emits error message`() = runTest {
+        qrisVoiceStore.failNextSave = true
+        val viewModel = viewModel()
+
+        viewModel.setQrisVoiceAutoBoost(true)
+
+        assertFalse(viewModel.uiState.value.qrisVoiceAutoBoost)
+        assertFalse(qrisVoiceStore.current.value.autoBoostVolume)
+        assertEquals(
+            PrinterSettingsEvent.Message(R.string.qris_voice_save_failed),
+            viewModel.events.first(),
+        )
+    }
+
+    @Test
     fun `environment check exception falls back to engine unavailable`() {
         qrisVoiceStatusSource.shouldThrow = true
         val viewModel = viewModel()
@@ -376,7 +404,15 @@ class PrinterSettingsViewModelTest {
                 failNextSave = false
                 throw IllegalStateException("Write failed")
             }
-            current.value = QrisVoiceSettings(enabled = enabled)
+            current.value = current.value.copy(enabled = enabled)
+        }
+
+        override suspend fun setAutoBoostVolume(enabled: Boolean) {
+            if (failNextSave) {
+                failNextSave = false
+                throw IllegalStateException("Write failed")
+            }
+            current.value = current.value.copy(autoBoostVolume = enabled)
         }
     }
 

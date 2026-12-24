@@ -284,6 +284,8 @@
     <string name="qris_voice_section_subtitle">Bacakan nominal pembayaran QRIS yang masuk di HP ini</string>
     <string name="qris_voice_toggle_label">Aktifkan notifikasi suara</string>
     <string name="qris_voice_toggle_desc">Membacakan nominal Rupiah secara lisan saat pembayaran QRIS masuk</string>
+    <string name="qris_voice_auto_boost_label">Keraskan suara otomatis saat berbunyi</string>
+    <string name="qris_voice_auto_boost_desc">Naikkan volume media sementara saat pengumuman berbunyi lalu kembalikan ke posisi semula</string>
     <string name="qris_voice_status_checking">Memeriksa kesiapan suara bahasa Indonesia…</string>
     <string name="qris_voice_status_ready">Suara bahasa Indonesia siap digunakan.</string>
     <string name="qris_voice_locale_badge">ID</string>

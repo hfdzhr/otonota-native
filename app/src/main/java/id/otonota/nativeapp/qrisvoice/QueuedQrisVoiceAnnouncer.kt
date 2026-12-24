@@ -13,19 +13,24 @@ import kotlinx.coroutines.launch
 class QueuedQrisVoiceAnnouncer(
     private val speechEngine: VoiceSpeechEngine,
     scope: CoroutineScope,
+    private val shouldBoostVolume: suspend () -> Boolean = { false },
 ) : QrisVoiceAnnouncer {
 
     private val queue = Channel<String>(Channel.UNLIMITED)
     private val wakeLockLock = Any()
     private var activeAnnouncements = 0
+    private var volumeBoosted = false
 
     init {
         scope.launch {
             for (text in queue) {
                 try {
+                    ensureVolumeBoostedIfEnabled()
                     speakWithAudioFocus(text)
                 } finally {
-                    releaseWakeLockIfIdle()
+                    if (releaseWakeLockIfIdle()) {
+                        restoreVolumeIfBoosted()
+                    }
                 }
             }
         }
@@ -46,14 +51,43 @@ class QueuedQrisVoiceAnnouncer(
         }
     }
 
-    private fun releaseWakeLockIfIdle() {
-        synchronized(wakeLockLock) {
-            if (activeAnnouncements > 0) {
-                activeAnnouncements -= 1
-                if (activeAnnouncements == 0) {
-                    speechEngine.releaseSpeechWakeLock()
-                }
+    private suspend fun ensureVolumeBoostedIfEnabled() {
+        if (volumeBoosted) return
+        val enabled = try {
+            shouldBoostVolume()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        if (!enabled) return
+
+        try {
+            speechEngine.boostMediaVolume()
+            volumeBoosted = true
+        } catch (_: Exception) {
+            // Speak at current volume if system stream adjustment fails.
+        }
+    }
+
+    private fun releaseWakeLockIfIdle(): Boolean = synchronized(wakeLockLock) {
+        if (activeAnnouncements > 0) {
+            activeAnnouncements -= 1
+            if (activeAnnouncements == 0) {
+                speechEngine.releaseSpeechWakeLock()
+                return@synchronized true
             }
+        }
+        false
+    }
+
+    private fun restoreVolumeIfBoosted() {
+        if (!volumeBoosted) return
+        volumeBoosted = false
+        try {
+            speechEngine.restoreMediaVolume()
+        } catch (_: Exception) {
+            // Best-effort restore; queue must remain alive.
         }
     }
 

@@ -33,6 +33,7 @@ class AndroidVoiceSpeechEngine(context: Context) : VoiceSpeechEngine {
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
     private val initMutex = Mutex()
+    private val volumeLock = Any()
     private val utteranceCounter = AtomicLong(0L)
     private val pendingUtterances = ConcurrentHashMap<String, (Result<Unit>) -> Unit>()
 
@@ -41,6 +42,8 @@ class AndroidVoiceSpeechEngine(context: Context) : VoiceSpeechEngine {
 
     @Volatile
     private var speechWakeLock: PowerManager.WakeLock? = null
+
+    private var savedMediaVolume: Int? = null
 
     private val speechAudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -69,6 +72,36 @@ class AndroidVoiceSpeechEngine(context: Context) : VoiceSpeechEngine {
     override fun releaseSpeechWakeLock() {
         speechWakeLock.releaseSafely()
         speechWakeLock = null
+    }
+
+    override fun boostMediaVolume() {
+        val manager = audioManager ?: return
+        synchronized(volumeLock) {
+            if (savedMediaVolume != null) return
+            val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (current >= max) return
+            try {
+                manager.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0)
+                savedMediaVolume = current
+            } catch (_: SecurityException) {
+                // Device DND policy can disallow stream volume overrides.
+            }
+        }
+    }
+
+    override fun restoreMediaVolume() {
+        val manager = audioManager ?: return
+        val previous = synchronized(volumeLock) {
+            val volume = savedMediaVolume
+            savedMediaVolume = null
+            volume
+        } ?: return
+        try {
+            manager.setStreamVolume(AudioManager.STREAM_MUSIC, previous, 0)
+        } catch (_: SecurityException) {
+            // Best-effort restore.
+        }
     }
 
     override suspend fun speak(text: String) {

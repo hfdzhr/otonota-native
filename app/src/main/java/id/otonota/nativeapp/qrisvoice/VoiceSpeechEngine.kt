@@ -7,4 +7,6 @@ interface VoiceSpeechEngine {
     suspend fun speak(text: String)
     fun acquireSpeechWakeLock() = Unit
     fun releaseSpeechWakeLock() = Unit
+    fun boostMediaVolume() = Unit
+    fun restoreMediaVolume() = Unit
 }

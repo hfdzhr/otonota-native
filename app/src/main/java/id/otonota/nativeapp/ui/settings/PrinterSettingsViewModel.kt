@@ -77,7 +77,12 @@ class PrinterSettingsViewModel(
         }
         viewModelScope.launch {
             qrisVoiceStore.settings.collect { settings ->
-                _uiState.update { it.copy(qrisVoiceEnabled = settings.enabled) }
+                _uiState.update {
+                    it.copy(
+                        qrisVoiceEnabled = settings.enabled,
+                        qrisVoiceAutoBoost = settings.autoBoostVolume,
+                    )
+                }
             }
         }
         refreshQrisVoiceEnvironment()
@@ -250,15 +255,38 @@ class PrinterSettingsViewModel(
     }
 
     fun setQrisVoiceEnabled(enabled: Boolean) {
-        val previous = _uiState.value.qrisVoiceEnabled
-        _uiState.update { it.copy(qrisVoiceEnabled = enabled) }
+        updateQrisVoiceToggle(
+            read = { it.qrisVoiceEnabled },
+            write = { state, value -> state.copy(qrisVoiceEnabled = value) },
+            persist = { qrisVoiceStore.setEnabled(it) },
+            value = enabled,
+        )
+    }
+
+    fun setQrisVoiceAutoBoost(enabled: Boolean) {
+        updateQrisVoiceToggle(
+            read = { it.qrisVoiceAutoBoost },
+            write = { state, value -> state.copy(qrisVoiceAutoBoost = value) },
+            persist = { qrisVoiceStore.setAutoBoostVolume(it) },
+            value = enabled,
+        )
+    }
+
+    private fun updateQrisVoiceToggle(
+        read: (PrinterSettingsUiState) -> Boolean,
+        write: (PrinterSettingsUiState, Boolean) -> PrinterSettingsUiState,
+        persist: suspend (Boolean) -> Unit,
+        value: Boolean,
+    ) {
+        val previous = read(_uiState.value)
+        _uiState.update { write(it, value) }
         viewModelScope.launch {
             try {
-                qrisVoiceStore.setEnabled(enabled)
+                persist(value)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _uiState.update { it.copy(qrisVoiceEnabled = previous) }
+                _uiState.update { write(it, previous) }
                 _events.send(PrinterSettingsEvent.Message(R.string.qris_voice_save_failed))
             }
         }

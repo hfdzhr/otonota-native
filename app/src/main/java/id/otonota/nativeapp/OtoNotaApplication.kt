@@ -64,6 +64,7 @@ class OtoNotaApplication : Application() {
         QueuedQrisVoiceAnnouncer(
             speechEngine = voiceSpeechEngine,
             scope = appScope,
+            shouldBoostVolume = { qrisVoiceStore.settings.first().autoBoostVolume },
         )
     }
     val qrisNotificationCoordinator: QrisPaymentNotificationCoordinator by lazy {
