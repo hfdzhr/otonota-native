@@ -2,6 +2,7 @@ package id.otonota.nativeapp
 
 import android.app.Application
 import com.google.firebase.firestore.FirebaseFirestore
+import id.otonota.nativeapp.domain.QrisVoiceAnnouncer
 import id.otonota.nativeapp.domain.ReceiptPrinter
 import id.otonota.nativeapp.domain.ReceiptRepository
 import id.otonota.nativeapp.firestore.FirestoreReceiptRepository
@@ -11,11 +12,17 @@ import id.otonota.nativeapp.printer.AndroidPairedPrinterSource
 import id.otonota.nativeapp.printer.BluetoothRfcommTransport
 import id.otonota.nativeapp.printer.PairedPrinterSource
 import id.otonota.nativeapp.printer.RfcommReceiptPrinter
+import id.otonota.nativeapp.qrisvoice.AndroidQrisVoiceStatusSource
+import id.otonota.nativeapp.qrisvoice.AndroidVoiceSpeechEngine
+import id.otonota.nativeapp.qrisvoice.QueuedQrisVoiceAnnouncer
+import id.otonota.nativeapp.qrisvoice.QrisVoiceStatusSource
 import id.otonota.nativeapp.store.CatalogStore
 import id.otonota.nativeapp.store.DataStoreCatalogStore
 import id.otonota.nativeapp.store.DataStorePrinterStore
+import id.otonota.nativeapp.store.DataStoreQrisVoiceStore
 import id.otonota.nativeapp.store.DataStoreShopProfileStore
 import id.otonota.nativeapp.store.PrinterStore
+import id.otonota.nativeapp.store.QrisVoiceStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +51,15 @@ class OtoNotaApplication : Application() {
     val printerStore: PrinterStore by lazy { DataStorePrinterStore(this) }
     val pairedPrinterSource: PairedPrinterSource by lazy { AndroidPairedPrinterSource(this) }
     val receiptRepository: ReceiptRepository by lazy { FirestoreReceiptRepository(firestore) }
+    val qrisVoiceStore: QrisVoiceStore by lazy { DataStoreQrisVoiceStore(this) }
+    private val voiceSpeechEngine by lazy { AndroidVoiceSpeechEngine(this) }
+    val qrisVoiceStatusSource: QrisVoiceStatusSource by lazy { AndroidQrisVoiceStatusSource(voiceSpeechEngine) }
+    val qrisVoiceAnnouncer: QrisVoiceAnnouncer by lazy {
+        QueuedQrisVoiceAnnouncer(
+            speechEngine = voiceSpeechEngine,
+            scope = appScope,
+        )
+    }
 
     val receiptPrinter: ReceiptPrinter by lazy {
         RfcommReceiptPrinter(

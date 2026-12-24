@@ -6,12 +6,16 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.DisplayScale
+import id.otonota.nativeapp.domain.IndonesianVoiceStatus
+import id.otonota.nativeapp.domain.QrisVoiceAnnouncer
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.printer.PairedDevicesResult
 import id.otonota.nativeapp.printer.PairedPrinterSource
+import id.otonota.nativeapp.qrisvoice.QrisVoiceStatusSource
 import id.otonota.nativeapp.store.PrinterStore
+import id.otonota.nativeapp.store.QrisVoiceStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -31,6 +35,9 @@ class PrinterSettingsViewModel(
     private val printerStore: PrinterStore,
     private val pairedPrinterSource: PairedPrinterSource,
     private val shopProfileStore: ShopProfileStore,
+    private val qrisVoiceStore: QrisVoiceStore,
+    private val qrisVoiceStatusSource: QrisVoiceStatusSource,
+    private val qrisVoiceAnnouncer: QrisVoiceAnnouncer,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PrinterSettingsUiState())
@@ -68,6 +75,12 @@ class PrinterSettingsViewModel(
                 }
             }
         }
+        viewModelScope.launch {
+            qrisVoiceStore.settings.collect { settings ->
+                _uiState.update { it.copy(qrisVoiceEnabled = settings.enabled) }
+            }
+        }
+        refreshQrisVoiceEnvironment()
     }
 
     fun updateShopName(value: String) {
@@ -236,6 +249,61 @@ class PrinterSettingsViewModel(
         }
     }
 
+    fun setQrisVoiceEnabled(enabled: Boolean) {
+        val previous = _uiState.value.qrisVoiceEnabled
+        _uiState.update { it.copy(qrisVoiceEnabled = enabled) }
+        viewModelScope.launch {
+            try {
+                qrisVoiceStore.setEnabled(enabled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(qrisVoiceEnabled = previous) }
+                _events.send(PrinterSettingsEvent.Message(R.string.qris_voice_save_failed))
+            }
+        }
+    }
+
+    fun refreshQrisVoiceEnvironment() {
+        viewModelScope.launch {
+            fetchAndApplyQrisVoiceEnvironment()
+        }
+    }
+
+    fun testQrisVoice() {
+        viewModelScope.launch {
+            val state = fetchAndApplyQrisVoiceEnvironment()
+            if (state.qrisVoiceStatus == IndonesianVoiceStatus.ENGINE_UNAVAILABLE) {
+                _events.send(PrinterSettingsEvent.Message(R.string.qris_voice_tts_unavailable))
+                return@launch
+            }
+            if (state.isMediaVolumeZero) {
+                _events.send(PrinterSettingsEvent.Message(R.string.qris_voice_volume_zero_toast))
+            }
+            qrisVoiceAnnouncer.enqueueAmount(TEST_QRIS_AMOUNT_RUPIAH)
+        }
+    }
+
+    private suspend fun fetchAndApplyQrisVoiceEnvironment(): PrinterSettingsUiState {
+        return try {
+            val environment = qrisVoiceStatusSource.checkEnvironment()
+            _uiState.update {
+                it.copy(
+                    qrisVoiceStatus = environment.voiceStatus,
+                    isMediaVolumeZero = environment.isMediaVolumeZero,
+                )
+            }
+            _uiState.value
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _uiState.update {
+                it.copy(qrisVoiceStatus = IndonesianVoiceStatus.ENGINE_UNAVAILABLE)
+            }
+            _uiState.value
+        }
+    }
+
     private fun setDevicesState(
         status: PairedDevicesStatus,
         devices: List<SavedPrinter> = emptyList(),
@@ -249,10 +317,15 @@ class PrinterSettingsViewModel(
     }
 
     companion object {
+        private const val TEST_QRIS_AMOUNT_RUPIAH = 55_000L
+
         fun factory(
             printerStore: PrinterStore,
             pairedPrinterSource: PairedPrinterSource,
             shopProfileStore: ShopProfileStore,
+            qrisVoiceStore: QrisVoiceStore,
+            qrisVoiceStatusSource: QrisVoiceStatusSource,
+            qrisVoiceAnnouncer: QrisVoiceAnnouncer,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 require(modelClass.isAssignableFrom(PrinterSettingsViewModel::class.java))
@@ -261,6 +334,9 @@ class PrinterSettingsViewModel(
                     printerStore = printerStore,
                     pairedPrinterSource = pairedPrinterSource,
                     shopProfileStore = shopProfileStore,
+                    qrisVoiceStore = qrisVoiceStore,
+                    qrisVoiceStatusSource = qrisVoiceStatusSource,
+                    qrisVoiceAnnouncer = qrisVoiceAnnouncer,
                 ) as T
             }
         }

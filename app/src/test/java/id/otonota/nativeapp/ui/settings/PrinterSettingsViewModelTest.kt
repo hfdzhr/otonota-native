@@ -1,12 +1,19 @@
 package id.otonota.nativeapp.ui.settings
 
+import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.DisplayScale
+import id.otonota.nativeapp.domain.IndonesianVoiceStatus
+import id.otonota.nativeapp.domain.QrisVoiceAnnouncer
+import id.otonota.nativeapp.domain.QrisVoiceEnvironment
+import id.otonota.nativeapp.domain.QrisVoiceSettings
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.domain.ShopProfile
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.printer.PairedDevicesResult
 import id.otonota.nativeapp.printer.PairedPrinterSource
+import id.otonota.nativeapp.qrisvoice.QrisVoiceStatusSource
 import id.otonota.nativeapp.store.PrinterStore
+import id.otonota.nativeapp.store.QrisVoiceStore
 import id.otonota.nativeapp.store.ShopProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +38,9 @@ class PrinterSettingsViewModelTest {
     private lateinit var printerStore: FakePrinterStore
     private lateinit var pairedPrinterSource: FakePairedPrinterSource
     private lateinit var shopProfileStore: FakeShopProfileStore
+    private lateinit var qrisVoiceStore: FakeQrisVoiceStore
+    private lateinit var qrisVoiceStatusSource: FakeQrisVoiceStatusSource
+    private lateinit var qrisVoiceAnnouncer: FakeQrisVoiceAnnouncer
 
     @Before
     fun setUp() {
@@ -40,6 +50,14 @@ class PrinterSettingsViewModelTest {
             PairedDevicesResult.Success(listOf(xantri, backup)),
         )
         shopProfileStore = FakeShopProfileStore(ShopProfile("Bengkel OtoNota"))
+        qrisVoiceStore = FakeQrisVoiceStore()
+        qrisVoiceStatusSource = FakeQrisVoiceStatusSource(
+            QrisVoiceEnvironment(
+                voiceStatus = IndonesianVoiceStatus.READY,
+                isMediaVolumeZero = false,
+            ),
+        )
+        qrisVoiceAnnouncer = FakeQrisVoiceAnnouncer()
     }
 
     @After
@@ -51,6 +69,9 @@ class PrinterSettingsViewModelTest {
         printerStore = printerStore,
         pairedPrinterSource = pairedPrinterSource,
         shopProfileStore = shopProfileStore,
+        qrisVoiceStore = qrisVoiceStore,
+        qrisVoiceStatusSource = qrisVoiceStatusSource,
+        qrisVoiceAnnouncer = qrisVoiceAnnouncer,
     )
 
     @Test
@@ -191,6 +212,108 @@ class PrinterSettingsViewModelTest {
         assertEquals(DisplayScale.COMPACT, shopProfileStore.current.value.displayScale)
     }
 
+    @Test
+    fun `qris voice toggle reflects store and persists updates`() {
+        qrisVoiceStore.current.value = QrisVoiceSettings(enabled = true)
+        val viewModel = viewModel()
+
+        assertTrue(viewModel.uiState.value.qrisVoiceEnabled)
+
+        viewModel.setQrisVoiceEnabled(false)
+
+        assertFalse(qrisVoiceStore.current.value.enabled)
+        assertFalse(viewModel.uiState.value.qrisVoiceEnabled)
+    }
+
+    @Test
+    fun `qris voice readiness and zero media volume warning reflect status source`() {
+        qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
+            voiceStatus = IndonesianVoiceStatus.MISSING_DATA,
+            isMediaVolumeZero = true,
+        )
+        val viewModel = viewModel()
+
+        assertEquals(IndonesianVoiceStatus.MISSING_DATA, viewModel.uiState.value.qrisVoiceStatus)
+        assertTrue(viewModel.uiState.value.isMediaVolumeZero)
+
+        qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
+            voiceStatus = IndonesianVoiceStatus.READY,
+            isMediaVolumeZero = false,
+        )
+        viewModel.refreshQrisVoiceEnvironment()
+
+        assertEquals(IndonesianVoiceStatus.READY, viewModel.uiState.value.qrisVoiceStatus)
+        assertFalse(viewModel.uiState.value.isMediaVolumeZero)
+    }
+
+    @Test
+    fun `tapping test qris voice queues sample announcement even when feature is off`() {
+        val viewModel = viewModel()
+
+        viewModel.testQrisVoice()
+        viewModel.testQrisVoice()
+
+        assertEquals(listOf(55_000L, 55_000L), qrisVoiceAnnouncer.enqueuedAmounts)
+    }
+
+    @Test
+    fun `tapping test qris voice when tts engine unavailable emits message without enqueuing`() = runTest {
+        qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
+            voiceStatus = IndonesianVoiceStatus.ENGINE_UNAVAILABLE,
+            isMediaVolumeZero = false,
+        )
+        val viewModel = viewModel()
+
+        viewModel.testQrisVoice()
+
+        assertTrue(qrisVoiceAnnouncer.enqueuedAmounts.isEmpty())
+        assertEquals(
+            PrinterSettingsEvent.Message(R.string.qris_voice_tts_unavailable),
+            viewModel.events.first(),
+        )
+    }
+
+    @Test
+    fun `tapping test qris voice with zero media volume refreshes state warns user and still enqueues`() = runTest {
+        val viewModel = viewModel()
+        qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
+            voiceStatus = IndonesianVoiceStatus.READY,
+            isMediaVolumeZero = true,
+        )
+
+        viewModel.testQrisVoice()
+
+        assertTrue(viewModel.uiState.value.isMediaVolumeZero)
+        assertEquals(listOf(55_000L), qrisVoiceAnnouncer.enqueuedAmounts)
+        assertEquals(
+            PrinterSettingsEvent.Message(R.string.qris_voice_volume_zero_toast),
+            viewModel.events.first(),
+        )
+    }
+
+    @Test
+    fun `failed qris voice toggle reverts state and emits error message`() = runTest {
+        qrisVoiceStore.failNextSave = true
+        val viewModel = viewModel()
+
+        viewModel.setQrisVoiceEnabled(true)
+
+        assertFalse(viewModel.uiState.value.qrisVoiceEnabled)
+        assertFalse(qrisVoiceStore.current.value.enabled)
+        assertEquals(
+            PrinterSettingsEvent.Message(R.string.qris_voice_save_failed),
+            viewModel.events.first(),
+        )
+    }
+
+    @Test
+    fun `environment check exception falls back to engine unavailable`() {
+        qrisVoiceStatusSource.shouldThrow = true
+        val viewModel = viewModel()
+
+        assertEquals(IndonesianVoiceStatus.ENGINE_UNAVAILABLE, viewModel.uiState.value.qrisVoiceStatus)
+    }
+
     private class FakePrinterStore : PrinterStore {
         val current = MutableStateFlow<SavedPrinter?>(null)
         override val savedPrinter = current
@@ -219,6 +342,39 @@ class PrinterSettingsViewModelTest {
         override suspend fun save(profile: ShopProfile) {
             saveCount += 1
             current.value = profile
+        }
+    }
+
+    private class FakeQrisVoiceStore : QrisVoiceStore {
+        val current = MutableStateFlow(QrisVoiceSettings())
+        var failNextSave = false
+        override val settings = current
+
+        override suspend fun setEnabled(enabled: Boolean) {
+            if (failNextSave) {
+                failNextSave = false
+                throw IllegalStateException("Write failed")
+            }
+            current.value = QrisVoiceSettings(enabled = enabled)
+        }
+    }
+
+    private class FakeQrisVoiceStatusSource(
+        var nextEnvironment: QrisVoiceEnvironment,
+    ) : QrisVoiceStatusSource {
+        var shouldThrow = false
+
+        override suspend fun checkEnvironment(): QrisVoiceEnvironment {
+            if (shouldThrow) throw IllegalStateException("Status unavailable")
+            return nextEnvironment
+        }
+    }
+
+    private class FakeQrisVoiceAnnouncer : QrisVoiceAnnouncer {
+        val enqueuedAmounts = mutableListOf<Long>()
+
+        override fun enqueueAmount(amount: Long) {
+            enqueuedAmounts += amount
         }
     }
 }

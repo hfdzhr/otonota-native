@@ -279,4 +279,25 @@
     <string name="display_scale_preview_price">Rp 55.000</string>
     <string name="settings_app_version">OtoNota · v%1$s (%2$d)</string>
 
+    <!-- Notifikasi Suara QRIS -->
+    <string name="qris_voice_section_title">Notifikasi Suara QRIS</string>
+    <string name="qris_voice_section_subtitle">Bacakan nominal pembayaran QRIS yang masuk di HP ini</string>
+    <string name="qris_voice_toggle_label">Aktifkan notifikasi suara</string>
+    <string name="qris_voice_toggle_desc">Membacakan nominal Rupiah secara lisan saat pembayaran QRIS masuk</string>
+    <string name="qris_voice_status_checking">Memeriksa kesiapan suara bahasa Indonesia…</string>
+    <string name="qris_voice_status_ready">Suara bahasa Indonesia siap digunakan.</string>
+    <string name="qris_voice_locale_badge">ID</string>
+    <string name="qris_voice_status_missing_title">Suara bahasa Indonesia belum terpasang</string>
+    <string name="qris_voice_status_missing_body">Pasang data suara bahasa Indonesia di setelan Text-to-Speech agar nominal terbaca jelas.</string>
+    <string name="qris_voice_status_unavailable_title">Layanan suara perangkat tidak tersedia</string>
+    <string name="qris_voice_status_unavailable_body">Periksa pengaturan Text-to-Speech pada perangkat ini.</string>
+    <string name="qris_voice_open_tts_settings">Buka setelan suara</string>
+    <string name="qris_voice_volume_zero_title">Volume media sedang nol (senyap)</string>
+    <string name="qris_voice_volume_zero_body">Naikkan volume media ponsel agar pengumuman suara QRIS terdengar.</string>
+    <string name="qris_voice_test_button">Uji Suara</string>
+    <string name="qris_voice_test_sample_hint">Contoh: “Pembayaran QRIS masuk, lima puluh lima ribu rupiah”</string>
+    <string name="qris_voice_tts_unavailable">Layanan Text-to-Speech tidak tersedia di perangkat ini.</string>
+    <string name="qris_voice_volume_zero_toast">Volume media HP sedang nol. Naikkan volume untuk mendengar suara.</string>
+    <string name="qris_voice_save_failed">Gagal menyimpan pengaturan Notifikasi Suara QRIS.</string>
+
 </resources>

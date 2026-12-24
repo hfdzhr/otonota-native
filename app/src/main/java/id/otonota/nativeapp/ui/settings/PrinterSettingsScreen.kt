@@ -1,12 +1,14 @@
 package id.otonota.nativeapp.ui.settings
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,12 +59,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.otonota.nativeapp.BuildConfig
 import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.DisplayScale
+import id.otonota.nativeapp.domain.IndonesianVoiceStatus
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.permission.BluetoothPermissionPolicy
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
@@ -72,6 +79,7 @@ import id.otonota.nativeapp.ui.components.OtoIcon
 import id.otonota.nativeapp.ui.components.OtoTextButton
 import id.otonota.nativeapp.ui.components.OtoTextField
 import id.otonota.nativeapp.ui.components.SecondaryTopBar
+import id.otonota.nativeapp.ui.components.StateStamp
 import id.otonota.nativeapp.ui.theme.Brand
 import id.otonota.nativeapp.ui.theme.BrandDeep
 import id.otonota.nativeapp.ui.theme.Ground
@@ -81,6 +89,10 @@ import id.otonota.nativeapp.ui.theme.InkMuted
 import id.otonota.nativeapp.ui.theme.OtoNotaTheme
 import id.otonota.nativeapp.ui.theme.OtoType
 import id.otonota.nativeapp.ui.theme.Paper
+import id.otonota.nativeapp.ui.theme.StampRed
+import id.otonota.nativeapp.ui.theme.StampRedWash
+import id.otonota.nativeapp.ui.theme.SuccessGreen
+import id.otonota.nativeapp.ui.theme.SuccessWash
 import id.otonota.nativeapp.ui.theme.Support
 import id.otonota.nativeapp.ui.theme.otoShadow
 import kotlinx.coroutines.launch
@@ -94,6 +106,9 @@ fun PrinterSettingsRoute(
                 printerStore = app.printerStore,
                 pairedPrinterSource = app.pairedPrinterSource,
                 shopProfileStore = app.shopProfileStore,
+                qrisVoiceStore = app.qrisVoiceStore,
+                qrisVoiceStatusSource = app.qrisVoiceStatusSource,
+                qrisVoiceAnnouncer = app.qrisVoiceAnnouncer,
             )
         },
     ),
@@ -120,6 +135,11 @@ fun PrinterSettingsRoute(
         viewModel.onPermissionStatusChanged(permissionState.status)
     }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshQrisVoiceEnvironment()
+        onPauseOrDispose { }
+    }
+
     LaunchedEffect(Unit) {
         if (permissionState.status == BluetoothPermissionStatus.DENIED && !hasRequestedPermission) {
             hasRequestedPermission = true
@@ -141,6 +161,25 @@ fun PrinterSettingsRoute(
         context.startActivity(intent)
     }
 
+    val openTtsSettings = {
+        val candidates = buildList {
+            if (state.qrisVoiceStatus == IndonesianVoiceStatus.MISSING_DATA) {
+                add(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+            }
+            add(Intent("com.android.settings.TTS_SETTINGS"))
+            add(Intent(Settings.ACTION_SETTINGS))
+        }
+        for (intent in candidates) {
+            val launched = try {
+                context.startActivity(intent)
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            }
+            if (launched) break
+        }
+    }
+
     PrinterSettingsScreen(
         state = state,
         permanentlyDenied = permanentlyDenied,
@@ -159,6 +198,9 @@ fun PrinterSettingsRoute(
         onBankHolderChange = viewModel::updateBankHolder,
         onSaveBankInfo = viewModel::saveBankInfo,
         onSelectDisplayScale = viewModel::setDisplayScale,
+        onQrisVoiceToggle = viewModel::setQrisVoiceEnabled,
+        onTestQrisVoice = viewModel::testQrisVoice,
+        onOpenTtsSettings = openTtsSettings,
         onSelectPrinter = viewModel::selectPrinter,
         onRefresh = {
             when {
@@ -196,6 +238,9 @@ fun PrinterSettingsScreen(
     onBankHolderChange: (String) -> Unit = {},
     onSaveBankInfo: () -> Unit = {},
     onSelectDisplayScale: (DisplayScale) -> Unit = {},
+    onQrisVoiceToggle: (Boolean) -> Unit = {},
+    onTestQrisVoice: () -> Unit = {},
+    onOpenTtsSettings: () -> Unit = {},
     onSelectPrinter: (SavedPrinter) -> Unit,
     onRefresh: () -> Unit,
     onRequestPermission: () -> Unit,
@@ -246,6 +291,16 @@ fun PrinterSettingsScreen(
                     onBankAccountChange = onBankAccountChange,
                     onBankHolderChange = onBankHolderChange,
                     onSave = onSaveBankInfo,
+                )
+            }
+            item {
+                QrisVoiceSettingsCard(
+                    enabled = state.qrisVoiceEnabled,
+                    voiceStatus = state.qrisVoiceStatus,
+                    isMediaVolumeZero = state.isMediaVolumeZero,
+                    onToggle = onQrisVoiceToggle,
+                    onTestVoice = onTestQrisVoice,
+                    onOpenTtsSettings = onOpenTtsSettings,
                 )
             }
             item {
@@ -333,6 +388,181 @@ fun PrinterSettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QrisVoiceSettingsCard(
+    enabled: Boolean,
+    voiceStatus: IndonesianVoiceStatus,
+    isMediaVolumeZero: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onTestVoice: () -> Unit,
+    onOpenTtsSettings: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    CouponCard {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.qris_voice_section_title),
+                    style = OtoType.SectionTitle,
+                    color = Ink,
+                )
+                Text(
+                    text = stringResource(R.string.qris_voice_section_subtitle),
+                    style = OtoType.Meta,
+                    color = InkMuted,
+                )
+            }
+
+            val toggleShape = RoundedCornerShape(20.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(toggleShape)
+                    .background(Ground, toggleShape)
+                    .clickable(role = Role.Switch) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggle(!enabled)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.qris_voice_toggle_label),
+                        style = OtoType.BodyStrong,
+                        color = Ink,
+                    )
+                    Text(
+                        text = stringResource(R.string.qris_voice_toggle_desc),
+                        style = OtoType.Meta,
+                        color = InkMuted,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Paper,
+                        checkedTrackColor = Brand,
+                        uncheckedThumbColor = Paper,
+                        uncheckedTrackColor = Support,
+                        uncheckedBorderColor = Support,
+                    ),
+                )
+            }
+
+            when (voiceStatus) {
+                IndonesianVoiceStatus.CHECKING -> InfoBox(
+                    title = stringResource(R.string.qris_voice_status_checking),
+                    body = null,
+                )
+
+                IndonesianVoiceStatus.READY -> {
+                    val readyShape = RoundedCornerShape(20.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(readyShape)
+                            .background(SuccessWash, readyShape)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OtoIcon(
+                            glyph = OtoGlyph.Check,
+                            modifier = Modifier.size(16.dp),
+                            tint = SuccessGreen,
+                            strokeWidth = 2.4.dp,
+                        )
+                        Text(
+                            text = stringResource(R.string.qris_voice_status_ready),
+                            style = OtoType.Meta,
+                            color = SuccessGreen,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StateStamp(
+                            text = stringResource(R.string.qris_voice_locale_badge),
+                            color = SuccessGreen,
+                            background = Paper,
+                        )
+                    }
+                }
+
+                IndonesianVoiceStatus.MISSING_DATA -> QrisVoiceSetupWarning(
+                    title = stringResource(R.string.qris_voice_status_missing_title),
+                    body = stringResource(R.string.qris_voice_status_missing_body),
+                    onOpenTtsSettings = onOpenTtsSettings,
+                )
+
+                IndonesianVoiceStatus.ENGINE_UNAVAILABLE -> QrisVoiceSetupWarning(
+                    title = stringResource(R.string.qris_voice_status_unavailable_title),
+                    body = stringResource(R.string.qris_voice_status_unavailable_body),
+                    onOpenTtsSettings = onOpenTtsSettings,
+                )
+            }
+
+            if (isMediaVolumeZero) {
+                val warnShape = RoundedCornerShape(20.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(warnShape)
+                        .background(StampRedWash, warnShape)
+                        .border(1.dp, StampRed.copy(alpha = 0.25f), warnShape)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.qris_voice_volume_zero_title),
+                        style = OtoType.BodyStrong,
+                        color = StampRed,
+                    )
+                    Text(
+                        text = stringResource(R.string.qris_voice_volume_zero_body),
+                        style = OtoType.Meta,
+                        color = Ink,
+                    )
+                }
+            }
+
+            OtoButton(
+                label = stringResource(R.string.qris_voice_test_button),
+                onClick = onTestVoice,
+                style = OtoButtonStyle.Stamp,
+                enabled = voiceStatus != IndonesianVoiceStatus.ENGINE_UNAVAILABLE,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = stringResource(R.string.qris_voice_test_sample_hint),
+                style = OtoType.Meta,
+                color = InkMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun QrisVoiceSetupWarning(
+    title: String,
+    body: String,
+    onOpenTtsSettings: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InfoBox(title = title, body = body)
+        OtoButton(
+            label = stringResource(R.string.qris_voice_open_tts_settings),
+            onClick = onOpenTtsSettings,
+            style = OtoButtonStyle.Outlined,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

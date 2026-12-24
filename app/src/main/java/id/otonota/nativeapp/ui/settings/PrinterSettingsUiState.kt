@@ -1,6 +1,7 @@
 package id.otonota.nativeapp.ui.settings
 
 import id.otonota.nativeapp.domain.DisplayScale
+import id.otonota.nativeapp.domain.IndonesianVoiceStatus
 import id.otonota.nativeapp.domain.SavedPrinter
 
 enum class PairedDevicesStatus {
@@ -28,6 +29,9 @@ data class PrinterSettingsUiState(
     val savedPrinter: SavedPrinter? = null,
     val devicesStatus: PairedDevicesStatus = PairedDevicesStatus.LOADING,
     val pairedDevices: List<SavedPrinter> = emptyList(),
+    val qrisVoiceEnabled: Boolean = false,
+    val qrisVoiceStatus: IndonesianVoiceStatus = IndonesianVoiceStatus.CHECKING,
+    val isMediaVolumeZero: Boolean = false,
 ) {
     val canSaveShopName: Boolean
         get() = !isSavingShopName && shopNameInput.trim().let { name ->
