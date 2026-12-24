@@ -309,5 +309,21 @@
     <string name="qris_voice_open_notification_access">Buka Akses Notifikasi</string>
     <string name="qris_voice_restricted_settings_title">Panduan APK sideload Android 13+ (Pengaturan Terbatas)</string>
     <string name="qris_voice_restricted_settings_body">Jika sakelar Akses Notifikasi terkunci: buka Info Aplikasi → ketuk menu titik tiga (⋮) di kanan atas → pilih “Izinkan setelan terbatas”, lalu kembali ke Akses Notifikasi.</string>
+    <string name="qris_voice_diagnostics_title">Diagnosa notifikasi terakhir</string>
+    <string name="qris_voice_diagnostics_subtitle">Maksimal 5 notifikasi terakhir dari balé merchant BTN (tersimpan lokal di HP ini)</string>
+    <string name="qris_voice_diagnostics_clear">Bersihkan</string>
+    <string name="qris_voice_diagnostics_cleared">Riwayat diagnosa notifikasi dibersihkan.</string>
+    <string name="qris_voice_diagnostics_empty">Belum ada notifikasi dari balé merchant BTN yang tercatat saat fitur aktif.</string>
+    <string name="qris_voice_diagnostics_no_title">(Tanpa judul)</string>
+    <string name="qris_voice_diagnostics_no_text">(Tanpa isi teks)</string>
+    <string name="qris_voice_diagnostics_status_spoken">Dibacakan · %1$s</string>
+    <string name="qris_voice_diagnostics_status_ignored">Diabaikan</string>
+    <string name="qris_voice_ignore_ongoing">Notifikasi sistem yang sedang berlangsung</string>
+    <string name="qris_voice_ignore_group_summary">Ringkasan grup notifikasi</string>
+    <string name="qris_voice_ignore_empty_text">Teks notifikasi kosong</string>
+    <string name="qris_voice_ignore_excluded_keyword">Mengandung kata non-pembayaran (promo, pencairan, gagal, dll.)</string>
+    <string name="qris_voice_ignore_not_incoming">Tidak terbaca sebagai notifikasi pembayaran masuk</string>
+    <string name="qris_voice_ignore_amount_not_found">Nominal Rupiah yang sah tidak ditemukan</string>
+    <string name="qris_voice_ignore_duplicate">Duplikat dalam jeda 10 detik</string>
 
 </resources>

@@ -85,6 +85,11 @@ class PrinterSettingsViewModel(
                 }
             }
         }
+        viewModelScope.launch {
+            qrisVoiceStore.diagnosticEntries.collect { entries ->
+                _uiState.update { it.copy(qrisDiagnostics = entries) }
+            }
+        }
         refreshQrisVoiceEnvironment()
     }
 
@@ -295,6 +300,19 @@ class PrinterSettingsViewModel(
     fun refreshQrisVoiceEnvironment() {
         viewModelScope.launch {
             fetchAndApplyQrisVoiceEnvironment()
+        }
+    }
+
+    fun clearQrisDiagnostics() {
+        viewModelScope.launch {
+            try {
+                qrisVoiceStore.clearDiagnostics()
+                _events.send(PrinterSettingsEvent.Message(R.string.qris_voice_diagnostics_cleared))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(PrinterSettingsEvent.Message(R.string.qris_voice_save_failed))
+            }
         }
     }
 

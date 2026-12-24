@@ -32,7 +32,7 @@ class BaleMerchantNotificationListenerService : NotificationListenerService() {
                 (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0,
             isGroupSummary = (notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0,
         )
-        if (!QrisPaymentNotificationCoordinator.isCandidate(event)) return
+        if (event.packageName != QrisPaymentNotificationCoordinator.BALE_MERCHANT_PACKAGE) return
 
         val app = applicationContext as? OtoNotaApplication ?: return
         val wakeLock = acquirePartialWakeLock(WAKE_LOCK_TAG, HANDOFF_WAKE_LOCK_TIMEOUT_MS)

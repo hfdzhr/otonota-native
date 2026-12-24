@@ -1,5 +1,8 @@
 package id.otonota.nativeapp.qrisvoice
 
+import id.otonota.nativeapp.domain.QrisNotificationDiagnostic
+import id.otonota.nativeapp.domain.QrisNotificationDiagnosticResult
+import id.otonota.nativeapp.domain.QrisNotificationIgnoreReason
 import id.otonota.nativeapp.domain.QrisVoiceAnnouncer
 import id.otonota.nativeapp.store.QrisVoiceStore
 import kotlinx.coroutines.flow.first
@@ -16,8 +19,8 @@ data class IncomingNotificationEvent(
 )
 
 /**
- * Coordinates filtering, Rupiah parsing, deduplication, and queued speech
- * announcement for incoming balé merchant BTN notifications.
+ * Coordinates filtering, Rupiah parsing, deduplication, local diagnostics, and
+ * queued speech announcement for incoming balé merchant BTN notifications.
  */
 class QrisPaymentNotificationCoordinator(
     private val qrisVoiceStore: QrisVoiceStore,
@@ -29,43 +32,73 @@ class QrisPaymentNotificationCoordinator(
     private val recentFingerprints = LinkedHashMap<String, Long>()
 
     suspend fun onNotification(event: IncomingNotificationEvent) {
-        if (!isCandidate(event)) return
+        if (event.packageName != BALE_MERCHANT_PACKAGE) return
         if (!qrisVoiceStore.settings.first().enabled) return
 
-        val combined = listOf(event.title, event.bigText, event.text)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .joinToString(" ")
+        val receivedAt = nowMillis()
+        val result = evaluate(event, receivedAt)
+        if (result is QrisNotificationDiagnosticResult.Spoken) {
+            announcer.enqueueAmount(result.amount)
+        }
+
+        val rawText = joinDistinctNonBlank(event.bigText, event.text, separator = "\n")
+
+        qrisVoiceStore.recordDiagnostic(
+            QrisNotificationDiagnostic(
+                receivedAtMillis = receivedAt,
+                title = event.title.trim(),
+                text = rawText,
+                result = result,
+            ),
+        )
+    }
+
+    private suspend fun evaluate(
+        event: IncomingNotificationEvent,
+        receivedAt: Long,
+    ): QrisNotificationDiagnosticResult {
+        if (event.isOngoing) {
+            return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.ONGOING)
+        }
+        if (event.isGroupSummary) {
+            return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.GROUP_SUMMARY)
+        }
+
+        val combined = joinDistinctNonBlank(event.title, event.bigText, event.text, separator = " ")
             .replace(WHITESPACE_REGEX, " ")
-        if (combined.isBlank()) return
-        if (!isIncomingPaymentText(combined)) return
+        if (combined.isBlank()) {
+            return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.EMPTY_TEXT)
+        }
+
+        val lower = combined.lowercase()
+        if (EXCLUDED_PATTERN.containsMatchIn(lower)) {
+            return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.EXCLUDED_KEYWORD)
+        }
+        if (!PAYMENT_CONTEXT_PATTERN.containsMatchIn(lower) ||
+            !INCOMING_MARKER_PATTERN.containsMatchIn(lower)
+        ) {
+            return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.NOT_INCOMING_PAYMENT)
+        }
 
         val amount = listOf(event.bigText, event.text, event.title)
             .firstNotNullOfOrNull { parseAmount(it) }
-            ?: return
+            ?: return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.AMOUNT_NOT_FOUND)
 
         val fingerprint = "${event.packageName}|${combined.lowercase()}|$amount"
         val isDuplicate = dedupMutex.withLock {
-            val now = nowMillis()
-            recentFingerprints.entries.removeAll { (_, seenAt) -> now - seenAt >= dedupWindowMillis }
+            recentFingerprints.entries.removeAll { (_, seenAt) -> receivedAt - seenAt >= dedupWindowMillis }
             if (recentFingerprints.containsKey(fingerprint)) {
                 true
             } else {
-                recentFingerprints[fingerprint] = now
+                recentFingerprints[fingerprint] = receivedAt
                 false
             }
         }
-        if (isDuplicate) return
+        if (isDuplicate) {
+            return QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.DUPLICATE)
+        }
 
-        announcer.enqueueAmount(amount)
-    }
-
-    private fun isIncomingPaymentText(text: String): Boolean {
-        val lower = text.lowercase()
-        if (EXCLUDED_PATTERN.containsMatchIn(lower)) return false
-        return PAYMENT_CONTEXT_PATTERN.containsMatchIn(lower) &&
-            INCOMING_MARKER_PATTERN.containsMatchIn(lower)
+        return QrisNotificationDiagnosticResult.Spoken(amount)
     }
 
     private fun parseAmount(raw: String): Long? {
@@ -88,14 +121,16 @@ class QrisPaymentNotificationCoordinator(
         return null
     }
 
+    private fun joinDistinctNonBlank(vararg parts: String, separator: String): String =
+        parts.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(separator)
+
     companion object {
         const val BALE_MERCHANT_PACKAGE = "com.btnto.merchant"
         const val DEFAULT_DEDUP_WINDOW_MS = 10_000L
-
-        fun isCandidate(event: IncomingNotificationEvent): Boolean =
-            event.packageName == BALE_MERCHANT_PACKAGE &&
-                !event.isOngoing &&
-                !event.isGroupSummary
 
         private val WHITESPACE_REGEX = Regex("""\s+""")
         private val CURRENCY_REGEX = Regex("""\b(?:Rp\.?|IDR)\s*(\d+(?:[.,]\d+)*)""", RegexOption.IGNORE_CASE)

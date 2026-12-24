@@ -68,12 +68,16 @@ import id.otonota.nativeapp.OtoNotaApplication
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.DisplayScale
 import id.otonota.nativeapp.domain.IndonesianVoiceStatus
+import id.otonota.nativeapp.domain.QrisNotificationDiagnostic
+import id.otonota.nativeapp.domain.QrisNotificationDiagnosticResult
+import id.otonota.nativeapp.domain.QrisNotificationIgnoreReason
 import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.permission.BluetoothPermissionPolicy
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
 import id.otonota.nativeapp.qrisvoice.BaleMerchantNotificationListenerService
 import id.otonota.nativeapp.ui.components.CouponCard
+import id.otonota.nativeapp.ui.components.HairlineRule
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
 import id.otonota.nativeapp.ui.components.OtoGlyph
@@ -96,7 +100,13 @@ import id.otonota.nativeapp.ui.theme.StampRedWash
 import id.otonota.nativeapp.ui.theme.SuccessGreen
 import id.otonota.nativeapp.ui.theme.SuccessWash
 import id.otonota.nativeapp.ui.theme.Support
+import id.otonota.nativeapp.ui.theme.SupportWash
 import id.otonota.nativeapp.ui.theme.otoShadow
+import id.otonota.nativeapp.util.Rupiah
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -212,6 +222,7 @@ fun PrinterSettingsRoute(
         onQrisVoiceToggle = viewModel::setQrisVoiceEnabled,
         onQrisVoiceAutoBoostToggle = viewModel::setQrisVoiceAutoBoost,
         onTestQrisVoice = viewModel::testQrisVoice,
+        onClearQrisDiagnostics = viewModel::clearQrisDiagnostics,
         onOpenNotificationAccessSettings = openNotificationAccessSettings,
         onOpenTtsSettings = openTtsSettings,
         onSelectPrinter = viewModel::selectPrinter,
@@ -254,6 +265,7 @@ fun PrinterSettingsScreen(
     onQrisVoiceToggle: (Boolean) -> Unit = {},
     onQrisVoiceAutoBoostToggle: (Boolean) -> Unit = {},
     onTestQrisVoice: () -> Unit = {},
+    onClearQrisDiagnostics: () -> Unit = {},
     onOpenNotificationAccessSettings: () -> Unit = {},
     onOpenTtsSettings: () -> Unit = {},
     onSelectPrinter: (SavedPrinter) -> Unit,
@@ -315,9 +327,11 @@ fun PrinterSettingsScreen(
                     hasNotificationAccess = state.hasNotificationAccess,
                     voiceStatus = state.qrisVoiceStatus,
                     isMediaVolumeZero = state.isMediaVolumeZero,
+                    diagnostics = state.qrisDiagnostics,
                     onToggle = onQrisVoiceToggle,
                     onAutoBoostToggle = onQrisVoiceAutoBoostToggle,
                     onTestVoice = onTestQrisVoice,
+                    onClearDiagnostics = onClearQrisDiagnostics,
                     onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
                     onOpenTtsSettings = onOpenTtsSettings,
                 )
@@ -417,9 +431,11 @@ private fun QrisVoiceSettingsCard(
     hasNotificationAccess: Boolean,
     voiceStatus: IndonesianVoiceStatus,
     isMediaVolumeZero: Boolean,
+    diagnostics: List<QrisNotificationDiagnostic>,
     onToggle: (Boolean) -> Unit,
     onAutoBoostToggle: (Boolean) -> Unit,
     onTestVoice: () -> Unit,
+    onClearDiagnostics: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
     onOpenTtsSettings: () -> Unit,
 ) {
@@ -526,9 +542,140 @@ private fun QrisVoiceSettingsCard(
                 style = OtoType.Meta,
                 color = InkMuted,
             )
+
+            HairlineRule()
+
+            QrisDiagnosticsSection(
+                diagnostics = diagnostics,
+                onClearDiagnostics = onClearDiagnostics,
+            )
         }
     }
 }
+
+@Composable
+private fun QrisDiagnosticsSection(
+    diagnostics: List<QrisNotificationDiagnostic>,
+    onClearDiagnostics: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.qris_voice_diagnostics_title),
+                    style = OtoType.BodyStrong,
+                    color = Ink,
+                )
+                Text(
+                    text = stringResource(R.string.qris_voice_diagnostics_subtitle),
+                    style = OtoType.Meta,
+                    color = InkMuted,
+                )
+            }
+            OtoTextButton(
+                label = stringResource(R.string.qris_voice_diagnostics_clear),
+                onClick = onClearDiagnostics,
+                color = BrandDeep,
+                enabled = diagnostics.isNotEmpty(),
+            )
+        }
+
+        if (diagnostics.isEmpty()) {
+            InfoBox(
+                title = stringResource(R.string.qris_voice_diagnostics_empty),
+                body = null,
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                diagnostics.forEach { entry ->
+                    QrisDiagnosticRow(entry = entry)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QrisDiagnosticRow(entry: QrisNotificationDiagnostic) {
+    val cardShape = RoundedCornerShape(16.dp)
+    val timeText = remember(entry.receivedAtMillis) {
+        DIAGNOSTIC_TIME_FORMAT.format(
+            Instant.ofEpochMilli(entry.receivedAtMillis).atZone(ZoneId.systemDefault()),
+        )
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(Ground, cardShape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            when (val result = entry.result) {
+                is QrisNotificationDiagnosticResult.Spoken -> StateStamp(
+                    text = stringResource(
+                        R.string.qris_voice_diagnostics_status_spoken,
+                        Rupiah.format(result.amount),
+                    ),
+                    color = SuccessGreen,
+                    background = SuccessWash,
+                )
+
+                is QrisNotificationDiagnosticResult.Ignored -> StateStamp(
+                    text = stringResource(R.string.qris_voice_diagnostics_status_ignored),
+                    color = InkMuted,
+                    background = SupportWash,
+                )
+            }
+            Text(
+                text = timeText,
+                style = OtoType.MetaMono,
+                color = InkMuted,
+            )
+        }
+
+        Text(
+            text = entry.title.ifBlank { stringResource(R.string.qris_voice_diagnostics_no_title) },
+            style = OtoType.BodyStrong,
+            color = Ink,
+        )
+        Text(
+            text = entry.text.ifBlank { stringResource(R.string.qris_voice_diagnostics_no_text) },
+            style = OtoType.Meta,
+            color = InkMuted,
+        )
+
+        val result = entry.result
+        if (result is QrisNotificationDiagnosticResult.Ignored) {
+            Text(
+                text = stringResource(ignoreReasonStringRes(result.reason)),
+                style = OtoType.Meta,
+                color = BrandDeep,
+            )
+        }
+    }
+}
+
+private fun ignoreReasonStringRes(reason: QrisNotificationIgnoreReason): Int = when (reason) {
+    QrisNotificationIgnoreReason.ONGOING -> R.string.qris_voice_ignore_ongoing
+    QrisNotificationIgnoreReason.GROUP_SUMMARY -> R.string.qris_voice_ignore_group_summary
+    QrisNotificationIgnoreReason.EMPTY_TEXT -> R.string.qris_voice_ignore_empty_text
+    QrisNotificationIgnoreReason.EXCLUDED_KEYWORD -> R.string.qris_voice_ignore_excluded_keyword
+    QrisNotificationIgnoreReason.NOT_INCOMING_PAYMENT -> R.string.qris_voice_ignore_not_incoming
+    QrisNotificationIgnoreReason.AMOUNT_NOT_FOUND -> R.string.qris_voice_ignore_amount_not_found
+    QrisNotificationIgnoreReason.DUPLICATE -> R.string.qris_voice_ignore_duplicate
+}
+
+private val DIAGNOSTIC_TIME_FORMAT: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", Locale.forLanguageTag("id-ID"))
 
 @Composable
 private fun QrisVoiceSwitchRow(

@@ -3,6 +3,9 @@ package id.otonota.nativeapp.ui.settings
 import id.otonota.nativeapp.R
 import id.otonota.nativeapp.domain.DisplayScale
 import id.otonota.nativeapp.domain.IndonesianVoiceStatus
+import id.otonota.nativeapp.domain.QrisNotificationDiagnostic
+import id.otonota.nativeapp.domain.QrisNotificationDiagnosticResult
+import id.otonota.nativeapp.domain.QrisNotificationIgnoreReason
 import id.otonota.nativeapp.domain.QrisVoiceAnnouncer
 import id.otonota.nativeapp.domain.QrisVoiceEnvironment
 import id.otonota.nativeapp.domain.QrisVoiceSettings
@@ -363,6 +366,55 @@ class PrinterSettingsViewModelTest {
         assertEquals(IndonesianVoiceStatus.ENGINE_UNAVAILABLE, viewModel.uiState.value.qrisVoiceStatus)
     }
 
+    @Test
+    fun `qris diagnostic entries from store are exposed and clearable`() = runTest {
+        val entries = listOf(
+            QrisNotificationDiagnostic(
+                receivedAtMillis = 2_000L,
+                title = "Pembayaran QRIS Masuk",
+                text = "Anda menerima pembayaran Rp 1.000",
+                result = QrisNotificationDiagnosticResult.Spoken(1_000L),
+            ),
+            QrisNotificationDiagnostic(
+                receivedAtMillis = 1_000L,
+                title = "Promo QRIS",
+                text = "Cashback Rp 5.000",
+                result = QrisNotificationDiagnosticResult.Ignored(QrisNotificationIgnoreReason.EXCLUDED_KEYWORD),
+            ),
+        )
+        qrisVoiceStore.diagnostics.value = entries
+        val viewModel = viewModel()
+
+        assertEquals(entries, viewModel.uiState.value.qrisDiagnostics)
+
+        viewModel.clearQrisDiagnostics()
+
+        assertTrue(viewModel.uiState.value.qrisDiagnostics.isEmpty())
+        assertTrue(qrisVoiceStore.diagnostics.value.isEmpty())
+        assertTrue(viewModel.events.first() is PrinterSettingsEvent.Message)
+    }
+
+    @Test
+    fun `failed clearQrisDiagnostics preserves entries and emits error message`() = runTest {
+        val entry = QrisNotificationDiagnostic(
+            receivedAtMillis = 2_000L,
+            title = "Pembayaran QRIS Masuk",
+            text = "Rp 1.000",
+            result = QrisNotificationDiagnosticResult.Spoken(1_000L),
+        )
+        qrisVoiceStore.diagnostics.value = listOf(entry)
+        qrisVoiceStore.failNextSave = true
+        val viewModel = viewModel()
+
+        viewModel.clearQrisDiagnostics()
+
+        assertEquals(listOf(entry), viewModel.uiState.value.qrisDiagnostics)
+        assertEquals(
+            PrinterSettingsEvent.Message(R.string.qris_voice_save_failed),
+            viewModel.events.first(),
+        )
+    }
+
     private class FakePrinterStore : PrinterStore {
         val current = MutableStateFlow<SavedPrinter?>(null)
         override val savedPrinter = current
@@ -396,8 +448,10 @@ class PrinterSettingsViewModelTest {
 
     private class FakeQrisVoiceStore : QrisVoiceStore {
         val current = MutableStateFlow(QrisVoiceSettings())
+        val diagnostics = MutableStateFlow<List<QrisNotificationDiagnostic>>(emptyList())
         var failNextSave = false
         override val settings = current
+        override val diagnosticEntries = diagnostics
 
         override suspend fun setEnabled(enabled: Boolean) {
             if (failNextSave) {
@@ -413,6 +467,18 @@ class PrinterSettingsViewModelTest {
                 throw IllegalStateException("Write failed")
             }
             current.value = current.value.copy(autoBoostVolume = enabled)
+        }
+
+        override suspend fun recordDiagnostic(entry: QrisNotificationDiagnostic) {
+            diagnostics.value = (listOf(entry) + diagnostics.value).take(QrisVoiceStore.MAX_DIAGNOSTIC_ENTRIES)
+        }
+
+        override suspend fun clearDiagnostics() {
+            if (failNextSave) {
+                failNextSave = false
+                throw IllegalStateException("Clear failed")
+            }
+            diagnostics.value = emptyList()
         }
     }
 
