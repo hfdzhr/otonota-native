@@ -14,6 +14,7 @@ import id.otonota.nativeapp.printer.PairedPrinterSource
 import id.otonota.nativeapp.printer.RfcommReceiptPrinter
 import id.otonota.nativeapp.qrisvoice.AndroidQrisVoiceStatusSource
 import id.otonota.nativeapp.qrisvoice.AndroidVoiceSpeechEngine
+import id.otonota.nativeapp.qrisvoice.QrisPaymentNotificationCoordinator
 import id.otonota.nativeapp.qrisvoice.QueuedQrisVoiceAnnouncer
 import id.otonota.nativeapp.qrisvoice.QrisVoiceStatusSource
 import id.otonota.nativeapp.store.CatalogStore
@@ -53,11 +54,22 @@ class OtoNotaApplication : Application() {
     val receiptRepository: ReceiptRepository by lazy { FirestoreReceiptRepository(firestore) }
     val qrisVoiceStore: QrisVoiceStore by lazy { DataStoreQrisVoiceStore(this) }
     private val voiceSpeechEngine by lazy { AndroidVoiceSpeechEngine(this) }
-    val qrisVoiceStatusSource: QrisVoiceStatusSource by lazy { AndroidQrisVoiceStatusSource(voiceSpeechEngine) }
+    val qrisVoiceStatusSource: QrisVoiceStatusSource by lazy {
+        AndroidQrisVoiceStatusSource(
+            context = this,
+            speechEngine = voiceSpeechEngine,
+        )
+    }
     val qrisVoiceAnnouncer: QrisVoiceAnnouncer by lazy {
         QueuedQrisVoiceAnnouncer(
             speechEngine = voiceSpeechEngine,
             scope = appScope,
+        )
+    }
+    val qrisNotificationCoordinator: QrisPaymentNotificationCoordinator by lazy {
+        QrisPaymentNotificationCoordinator(
+            qrisVoiceStore = qrisVoiceStore,
+            announcer = qrisVoiceAnnouncer,
         )
     }
 

@@ -32,6 +32,7 @@ data class PrinterSettingsUiState(
     val qrisVoiceEnabled: Boolean = false,
     val qrisVoiceStatus: IndonesianVoiceStatus = IndonesianVoiceStatus.CHECKING,
     val isMediaVolumeZero: Boolean = false,
+    val hasNotificationAccess: Boolean = false,
 ) {
     val canSaveShopName: Boolean
         get() = !isSavingShopName && shopNameInput.trim().let { name ->

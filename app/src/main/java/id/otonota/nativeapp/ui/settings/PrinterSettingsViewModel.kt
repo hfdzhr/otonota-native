@@ -291,6 +291,7 @@ class PrinterSettingsViewModel(
                 it.copy(
                     qrisVoiceStatus = environment.voiceStatus,
                     isMediaVolumeZero = environment.isMediaVolumeZero,
+                    hasNotificationAccess = environment.hasNotificationAccess,
                 )
             }
             _uiState.value

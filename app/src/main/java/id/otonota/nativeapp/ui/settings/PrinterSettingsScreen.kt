@@ -2,6 +2,7 @@ package id.otonota.nativeapp.ui.settings
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -71,6 +72,7 @@ import id.otonota.nativeapp.domain.SavedPrinter
 import id.otonota.nativeapp.permission.BluetoothPermissionPolicy
 import id.otonota.nativeapp.permission.BluetoothPermissionStatus
 import id.otonota.nativeapp.permission.rememberBluetoothPermissionState
+import id.otonota.nativeapp.qrisvoice.BaleMerchantNotificationListenerService
 import id.otonota.nativeapp.ui.components.CouponCard
 import id.otonota.nativeapp.ui.components.OtoButton
 import id.otonota.nativeapp.ui.components.OtoButtonStyle
@@ -161,23 +163,32 @@ fun PrinterSettingsRoute(
         context.startActivity(intent)
     }
 
+    val openNotificationAccessSettings = {
+        val listenerComponent = ComponentName(
+            context,
+            BaleMerchantNotificationListenerService::class.java,
+        ).flattenToString()
+        context.startFirstAvailableActivity(
+            listOf(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listenerComponent)
+                },
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                Intent(Settings.ACTION_SETTINGS),
+            ),
+        )
+    }
+
     val openTtsSettings = {
-        val candidates = buildList {
-            if (state.qrisVoiceStatus == IndonesianVoiceStatus.MISSING_DATA) {
-                add(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
-            }
-            add(Intent("com.android.settings.TTS_SETTINGS"))
-            add(Intent(Settings.ACTION_SETTINGS))
-        }
-        for (intent in candidates) {
-            val launched = try {
-                context.startActivity(intent)
-                true
-            } catch (_: ActivityNotFoundException) {
-                false
-            }
-            if (launched) break
-        }
+        context.startFirstAvailableActivity(
+            buildList {
+                if (state.qrisVoiceStatus == IndonesianVoiceStatus.MISSING_DATA) {
+                    add(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+                }
+                add(Intent("com.android.settings.TTS_SETTINGS"))
+                add(Intent(Settings.ACTION_SETTINGS))
+            },
+        )
     }
 
     PrinterSettingsScreen(
@@ -200,6 +211,7 @@ fun PrinterSettingsRoute(
         onSelectDisplayScale = viewModel::setDisplayScale,
         onQrisVoiceToggle = viewModel::setQrisVoiceEnabled,
         onTestQrisVoice = viewModel::testQrisVoice,
+        onOpenNotificationAccessSettings = openNotificationAccessSettings,
         onOpenTtsSettings = openTtsSettings,
         onSelectPrinter = viewModel::selectPrinter,
         onRefresh = {
@@ -240,6 +252,7 @@ fun PrinterSettingsScreen(
     onSelectDisplayScale: (DisplayScale) -> Unit = {},
     onQrisVoiceToggle: (Boolean) -> Unit = {},
     onTestQrisVoice: () -> Unit = {},
+    onOpenNotificationAccessSettings: () -> Unit = {},
     onOpenTtsSettings: () -> Unit = {},
     onSelectPrinter: (SavedPrinter) -> Unit,
     onRefresh: () -> Unit,
@@ -296,10 +309,12 @@ fun PrinterSettingsScreen(
             item {
                 QrisVoiceSettingsCard(
                     enabled = state.qrisVoiceEnabled,
+                    hasNotificationAccess = state.hasNotificationAccess,
                     voiceStatus = state.qrisVoiceStatus,
                     isMediaVolumeZero = state.isMediaVolumeZero,
                     onToggle = onQrisVoiceToggle,
                     onTestVoice = onTestQrisVoice,
+                    onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
                     onOpenTtsSettings = onOpenTtsSettings,
                 )
             }
@@ -394,10 +409,12 @@ fun PrinterSettingsScreen(
 @Composable
 private fun QrisVoiceSettingsCard(
     enabled: Boolean,
+    hasNotificationAccess: Boolean,
     voiceStatus: IndonesianVoiceStatus,
     isMediaVolumeZero: Boolean,
     onToggle: (Boolean) -> Unit,
     onTestVoice: () -> Unit,
+    onOpenNotificationAccessSettings: () -> Unit,
     onOpenTtsSettings: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -459,42 +476,27 @@ private fun QrisVoiceSettingsCard(
                 )
             }
 
+            NotificationAccessStatusSection(
+                hasNotificationAccess = hasNotificationAccess,
+                onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
+            )
+
             when (voiceStatus) {
                 IndonesianVoiceStatus.CHECKING -> InfoBox(
                     title = stringResource(R.string.qris_voice_status_checking),
                     body = null,
                 )
 
-                IndonesianVoiceStatus.READY -> {
-                    val readyShape = RoundedCornerShape(20.dp)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(readyShape)
-                            .background(SuccessWash, readyShape)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OtoIcon(
-                            glyph = OtoGlyph.Check,
-                            modifier = Modifier.size(16.dp),
-                            tint = SuccessGreen,
-                            strokeWidth = 2.4.dp,
-                        )
-                        Text(
-                            text = stringResource(R.string.qris_voice_status_ready),
-                            style = OtoType.Meta,
-                            color = SuccessGreen,
-                            modifier = Modifier.weight(1f),
-                        )
+                IndonesianVoiceStatus.READY -> ReadyStatusBanner(
+                    text = stringResource(R.string.qris_voice_status_ready),
+                    trailing = {
                         StateStamp(
                             text = stringResource(R.string.qris_voice_locale_badge),
                             color = SuccessGreen,
                             background = Paper,
                         )
-                    }
-                }
+                    },
+                )
 
                 IndonesianVoiceStatus.MISSING_DATA -> QrisVoiceSetupWarning(
                     title = stringResource(R.string.qris_voice_status_missing_title),
@@ -546,6 +548,73 @@ private fun QrisVoiceSettingsCard(
                 color = InkMuted,
             )
         }
+    }
+}
+
+@Composable
+private fun NotificationAccessStatusSection(
+    hasNotificationAccess: Boolean,
+    onOpenNotificationAccessSettings: () -> Unit,
+) {
+    if (hasNotificationAccess) {
+        ReadyStatusBanner(
+            text = stringResource(R.string.qris_voice_notification_access_granted),
+            trailing = {
+                OtoTextButton(
+                    label = stringResource(R.string.qris_voice_notification_access_manage),
+                    onClick = onOpenNotificationAccessSettings,
+                    color = SuccessGreen,
+                )
+            },
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            InfoBox(
+                title = stringResource(R.string.qris_voice_notification_access_missing_title),
+                body = stringResource(R.string.qris_voice_notification_access_missing_body),
+            )
+            InfoBox(
+                title = stringResource(R.string.qris_voice_restricted_settings_title),
+                body = stringResource(R.string.qris_voice_restricted_settings_body),
+            )
+            OtoButton(
+                label = stringResource(R.string.qris_voice_open_notification_access),
+                onClick = onOpenNotificationAccessSettings,
+                style = OtoButtonStyle.Outlined,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReadyStatusBanner(
+    text: String,
+    trailing: @Composable () -> Unit,
+) {
+    val readyShape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(readyShape)
+            .background(SuccessWash, readyShape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OtoIcon(
+            glyph = OtoGlyph.Check,
+            modifier = Modifier.size(16.dp),
+            tint = SuccessGreen,
+            strokeWidth = 2.4.dp,
+        )
+        Text(
+            text = text,
+            style = OtoType.Meta,
+            color = SuccessGreen,
+            modifier = Modifier.weight(1f),
+        )
+        trailing()
     }
 }
 
@@ -933,6 +1002,18 @@ private fun PairedDeviceRadioPill(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+private fun Context.startFirstAvailableActivity(intents: List<Intent>) {
+    for (intent in intents) {
+        val launched = try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+        if (launched) break
     }
 }
 

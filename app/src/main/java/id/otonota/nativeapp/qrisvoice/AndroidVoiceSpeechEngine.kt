@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import id.otonota.nativeapp.domain.IndonesianVoiceStatus
@@ -38,6 +39,9 @@ class AndroidVoiceSpeechEngine(context: Context) : VoiceSpeechEngine {
     @Volatile
     private var textToSpeech: TextToSpeech? = null
 
+    @Volatile
+    private var speechWakeLock: PowerManager.WakeLock? = null
+
     private val speechAudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -55,6 +59,16 @@ class AndroidVoiceSpeechEngine(context: Context) : VoiceSpeechEngine {
 
     override fun abandonAudioFocus() {
         audioManager?.abandonAudioFocusRequest(focusRequest)
+    }
+
+    override fun acquireSpeechWakeLock() {
+        speechWakeLock.releaseSafely()
+        speechWakeLock = appContext.acquirePartialWakeLock(WAKE_LOCK_TAG, WAKE_LOCK_TIMEOUT_MS)
+    }
+
+    override fun releaseSpeechWakeLock() {
+        speechWakeLock.releaseSafely()
+        speechWakeLock = null
     }
 
     override suspend fun speak(text: String) {
@@ -174,5 +188,7 @@ class AndroidVoiceSpeechEngine(context: Context) : VoiceSpeechEngine {
         private val INDONESIAN_LOCALE: Locale = Locale.forLanguageTag("id-ID")
         private const val INIT_TIMEOUT_MS = 5_000L
         private const val UTTERANCE_TIMEOUT_MS = 30_000L
+        private const val WAKE_LOCK_TIMEOUT_MS = UTTERANCE_TIMEOUT_MS + 5_000L
+        private const val WAKE_LOCK_TAG = "otonota:qris_tts"
     }
 }

@@ -247,6 +247,27 @@ class PrinterSettingsViewModelTest {
     }
 
     @Test
+    fun `notification access status reflects status source on init and refresh`() {
+        qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
+            voiceStatus = IndonesianVoiceStatus.READY,
+            isMediaVolumeZero = false,
+            hasNotificationAccess = false,
+        )
+        val viewModel = viewModel()
+
+        assertFalse(viewModel.uiState.value.hasNotificationAccess)
+
+        qrisVoiceStatusSource.nextEnvironment = QrisVoiceEnvironment(
+            voiceStatus = IndonesianVoiceStatus.READY,
+            isMediaVolumeZero = false,
+            hasNotificationAccess = true,
+        )
+        viewModel.refreshQrisVoiceEnvironment()
+
+        assertTrue(viewModel.uiState.value.hasNotificationAccess)
+    }
+
+    @Test
     fun `tapping test qris voice queues sample announcement even when feature is off`() {
         val viewModel = viewModel()
 

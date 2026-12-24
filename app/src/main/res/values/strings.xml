@@ -299,5 +299,13 @@
     <string name="qris_voice_tts_unavailable">Layanan Text-to-Speech tidak tersedia di perangkat ini.</string>
     <string name="qris_voice_volume_zero_toast">Volume media HP sedang nol. Naikkan volume untuk mendengar suara.</string>
     <string name="qris_voice_save_failed">Gagal menyimpan pengaturan Notifikasi Suara QRIS.</string>
+    <string name="qris_voice_listener_service_label">Notifikasi Suara QRIS OtoNota</string>
+    <string name="qris_voice_notification_access_granted">Izin Akses Notifikasi aktif.</string>
+    <string name="qris_voice_notification_access_manage">Atur</string>
+    <string name="qris_voice_notification_access_missing_title">Izin Akses Notifikasi belum aktif</string>
+    <string name="qris_voice_notification_access_missing_body">Aktifkan OtoNota di Akses Notifikasi agar pembayaran QRIS dari balé merchant BTN bisa disuarakan meski aplikasi ditutup atau layar mati.</string>
+    <string name="qris_voice_open_notification_access">Buka Akses Notifikasi</string>
+    <string name="qris_voice_restricted_settings_title">Panduan APK sideload Android 13+ (Pengaturan Terbatas)</string>
+    <string name="qris_voice_restricted_settings_body">Jika sakelar Akses Notifikasi terkunci: buka Info Aplikasi → ketuk menu titik tiga (⋮) di kanan atas → pilih “Izinkan setelan terbatas”, lalu kembali ke Akses Notifikasi.</string>
 
 </resources>

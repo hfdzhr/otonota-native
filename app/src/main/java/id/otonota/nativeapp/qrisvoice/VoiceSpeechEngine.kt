@@ -5,4 +5,6 @@ interface VoiceSpeechEngine {
     fun requestTransientAudioFocus(): Boolean
     fun abandonAudioFocus()
     suspend fun speak(text: String)
+    fun acquireSpeechWakeLock() = Unit
+    fun releaseSpeechWakeLock() = Unit
 }

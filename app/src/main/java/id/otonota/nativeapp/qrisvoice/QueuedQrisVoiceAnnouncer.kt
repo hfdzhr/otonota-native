@@ -16,17 +16,45 @@ class QueuedQrisVoiceAnnouncer(
 ) : QrisVoiceAnnouncer {
 
     private val queue = Channel<String>(Channel.UNLIMITED)
+    private val wakeLockLock = Any()
+    private var activeAnnouncements = 0
 
     init {
         scope.launch {
             for (text in queue) {
-                speakWithAudioFocus(text)
+                try {
+                    speakWithAudioFocus(text)
+                } finally {
+                    releaseWakeLockIfIdle()
+                }
             }
         }
     }
 
     override fun enqueueAmount(amount: Long) {
-        queue.trySend(IndonesianNumberWords.qrisPaymentAnnouncement(amount))
+        acquireWakeLockForAnnouncement()
+        val result = queue.trySend(IndonesianNumberWords.qrisPaymentAnnouncement(amount))
+        if (result.isFailure) {
+            releaseWakeLockIfIdle()
+        }
+    }
+
+    private fun acquireWakeLockForAnnouncement() {
+        synchronized(wakeLockLock) {
+            speechEngine.acquireSpeechWakeLock()
+            activeAnnouncements += 1
+        }
+    }
+
+    private fun releaseWakeLockIfIdle() {
+        synchronized(wakeLockLock) {
+            if (activeAnnouncements > 0) {
+                activeAnnouncements -= 1
+                if (activeAnnouncements == 0) {
+                    speechEngine.releaseSpeechWakeLock()
+                }
+            }
+        }
     }
 
     private suspend fun speakWithAudioFocus(text: String) {

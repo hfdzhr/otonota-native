@@ -1,0 +1,355 @@
+package id.otonota.nativeapp.qrisvoice
+
+import id.otonota.nativeapp.domain.QrisVoiceSettings
+import id.otonota.nativeapp.store.QrisVoiceStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class QrisPaymentNotificationCoordinatorTest {
+
+    @Test
+    fun `valid bale merchant payment notification speaks Indonesian amount when enabled`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+            )
+
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Anda menerima pembayaran sebesar Rp 55.000",
+                ),
+            )
+            speechEngine.completeAll()
+
+            assertEquals(
+                listOf("Pembayaran QRIS masuk, lima puluh lima ribu rupiah"),
+                speechEngine.spokenTexts,
+            )
+        }
+
+    @Test
+    fun `disabled feature ignores valid bale merchant payment notification`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = false)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+            )
+
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Anda menerima pembayaran Rp 55.000",
+                ),
+            )
+            speechEngine.completeAll()
+
+            assertEquals(emptyList<String>(), speechEngine.spokenTexts)
+        }
+
+    @Test
+    fun `non bale merchant packages ongoing and group summary notifications are ignored`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+            )
+
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.whatsapp",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Pembayaran diterima Rp 55.000",
+                ),
+            )
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Pembayaran diterima Rp 25.000",
+                    isOngoing = true,
+                ),
+            )
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Pembayaran diterima Rp 35.000",
+                    isGroupSummary = true,
+                ),
+            )
+            speechEngine.completeAll()
+
+            assertEquals(emptyList<String>(), speechEngine.spokenTexts)
+        }
+
+    @Test
+    fun `promo settlement failed and general info notifications are ignored`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+            )
+
+            val nonPayments = listOf(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Promo Spesial QRIS",
+                    text = "Dapatkan cashback Rp 50.000 hari ini",
+                ),
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pencairan Dana Berhasil",
+                    text = "Dana sebesar Rp 500.000 telah dicairkan ke rekening",
+                ),
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Settlement QRIS Sukses",
+                    text = "Total Rp 1.250.000 masuk ke rekening",
+                ),
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Gagal",
+                    text = "Transaksi Rp 75.000 dibatalkan pelanggan",
+                ),
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Info Saldo Merchant",
+                    text = "Saldo Anda saat ini Rp 2.000.000",
+                ),
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Transaksi tanpa nominal valid",
+                ),
+            )
+
+            nonPayments.forEach { coordinator.onNotification(it) }
+            speechEngine.completeAll()
+
+            assertEquals(emptyList<String>(), speechEngine.spokenTexts)
+        }
+
+    @Test
+    fun `payment details in bigText or accompanied by balance info are accepted`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+            )
+
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Dana Masuk QRIS",
+                    text = "Lihat rincian transaksi",
+                    bigText = "Anda menerima pembayaran sebesar Rp 15.000. Saldo Anda kini Rp 500.000",
+                ),
+            )
+            speechEngine.completeAll()
+
+            assertEquals(
+                listOf("Pembayaran QRIS masuk, lima belas ribu rupiah"),
+                speechEngine.spokenTexts,
+            )
+        }
+
+    @Test
+    fun `rupiah parser handles dot comma separators and decimal cents without multiplying`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+            )
+
+            val cases = listOf(
+                "Pembayaran QRIS masuk Rp 55.000,00.",
+                "Pembayaran QRIS masuk Rp55.000,-",
+                "Pembayaran QRIS masuk Rp 55,000",
+                "Pembayaran QRIS masuk Rp 55,000.00",
+                "Pembayaran QRIS masuk IDR 1.250.000,00",
+                "Pembayaran QRIS masuk Rp. 1,250,000.50",
+                "Pembayaran QRIS masuk Rp 500,00",
+                "Pembayaran QRIS masuk Rp 0,00",
+            )
+
+            cases.forEachIndexed { index, body ->
+                coordinator.onNotification(
+                    IncomingNotificationEvent(
+                        packageName = "com.btnto.merchant",
+                        title = "Notifikasi #$index",
+                        text = body,
+                    ),
+                )
+            }
+            speechEngine.completeAll()
+
+            assertEquals(
+                listOf(
+                    "Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                    "Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                    "Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                    "Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                    "Pembayaran QRIS masuk, satu juta dua ratus lima puluh ribu rupiah",
+                    "Pembayaran QRIS masuk, satu juta dua ratus lima puluh ribu rupiah",
+                    "Pembayaran QRIS masuk, lima ratus rupiah",
+                ),
+                speechEngine.spokenTexts,
+            )
+        }
+
+    @Test
+    fun `identical notification within deduplication window is spoken once and allowed after window`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var currentTime = 1_000L
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+                nowMillis = { currentTime },
+            )
+            val duplicateEvent = IncomingNotificationEvent(
+                packageName = "com.btnto.merchant",
+                title = "Pembayaran QRIS Masuk",
+                text = "Anda menerima pembayaran sebesar Rp 35.000",
+            )
+
+            coordinator.onNotification(duplicateEvent)
+            currentTime = 9_500L
+            coordinator.onNotification(duplicateEvent)
+            currentTime = 11_000L
+            coordinator.onNotification(duplicateEvent)
+            speechEngine.completeAll()
+
+            assertEquals(
+                listOf(
+                    "Pembayaran QRIS masuk, tiga puluh lima ribu rupiah",
+                    "Pembayaran QRIS masuk, tiga puluh lima ribu rupiah",
+                ),
+                speechEngine.spokenTexts,
+            )
+        }
+
+    @Test
+    fun `back to back distinct payments hold wake lock until queue finishes and speak without overlap`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var currentTime = 1_000L
+            val store = FakeQrisVoiceStore(enabled = true)
+            val speechEngine = FakeVoiceSpeechEngine()
+            val coordinator = QrisPaymentNotificationCoordinator(
+                qrisVoiceStore = store,
+                announcer = QueuedQrisVoiceAnnouncer(speechEngine, backgroundScope),
+                nowMillis = { currentTime },
+            )
+
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Pembayaran diterima Rp 55.000 dari Andi",
+                ),
+            )
+            currentTime = 1_500L
+            coordinator.onNotification(
+                IncomingNotificationEvent(
+                    packageName = "com.btnto.merchant",
+                    title = "Pembayaran QRIS Masuk",
+                    text = "Pembayaran diterima Rp 55.000 dari Budi",
+                ),
+            )
+
+            assertEquals(true, speechEngine.wakeLockHeld)
+            assertEquals(
+                listOf("Pembayaran QRIS masuk, lima puluh lima ribu rupiah"),
+                speechEngine.spokenTexts,
+            )
+
+            speechEngine.completeNext()
+
+            assertEquals(true, speechEngine.wakeLockHeld)
+            assertEquals(
+                listOf(
+                    "Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                    "Pembayaran QRIS masuk, lima puluh lima ribu rupiah",
+                ),
+                speechEngine.spokenTexts,
+            )
+            speechEngine.completeNext()
+            assertEquals(false, speechEngine.overlapped)
+            assertEquals(false, speechEngine.wakeLockHeld)
+        }
+
+    private class FakeQrisVoiceStore(enabled: Boolean) : QrisVoiceStore {
+        val current = MutableStateFlow(QrisVoiceSettings(enabled = enabled))
+        override val settings = current
+
+        override suspend fun setEnabled(enabled: Boolean) {
+            current.value = QrisVoiceSettings(enabled = enabled)
+        }
+    }
+
+    private class FakeVoiceSpeechEngine : VoiceSpeechEngine {
+        val spokenTexts = mutableListOf<String>()
+        var overlapped = false
+        var wakeLockHeld = false
+        private var speaking = false
+        private val pending = ArrayDeque<CompletableDeferred<Unit>>()
+
+        override fun requestTransientAudioFocus(): Boolean = true
+
+        override fun abandonAudioFocus() = Unit
+
+        override fun acquireSpeechWakeLock() {
+            wakeLockHeld = true
+        }
+
+        override fun releaseSpeechWakeLock() {
+            wakeLockHeld = false
+        }
+
+        override suspend fun speak(text: String) {
+            if (speaking) overlapped = true
+            speaking = true
+            spokenTexts += text
+            val gate = CompletableDeferred<Unit>()
+            pending += gate
+            try {
+                gate.await()
+            } finally {
+                speaking = false
+            }
+        }
+
+        fun completeNext() {
+            pending.removeFirstOrNull()?.complete(Unit)
+        }
+
+        fun completeAll() {
+            while (pending.isNotEmpty()) {
+                pending.removeFirst().complete(Unit)
+            }
+        }
+    }
+}

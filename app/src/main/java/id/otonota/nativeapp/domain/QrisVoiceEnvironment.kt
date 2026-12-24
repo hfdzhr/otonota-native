@@ -10,4 +10,5 @@ enum class IndonesianVoiceStatus {
 data class QrisVoiceEnvironment(
     val voiceStatus: IndonesianVoiceStatus = IndonesianVoiceStatus.CHECKING,
     val isMediaVolumeZero: Boolean = false,
+    val hasNotificationAccess: Boolean = false,
 )
